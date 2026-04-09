@@ -1,0 +1,871 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NEXFIT — Elite Fitness Platform</title>
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;700;900&family=Rajdhani:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --navy:#0A0F2C; --cyan:#00D4FF; --violet:#7B2FFF;
+      --navy-glass:rgba(10,15,44,.65); --cyan-glow:rgba(0,212,255,.25); --violet-glow:rgba(123,47,255,.3);
+      --text-primary:#E8F4FF; --text-muted:rgba(232,244,255,.55);
+      --font-d:'Orbitron',monospace; --font-b:'Rajdhani',sans-serif;
+    }
+    *,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+    html{scroll-behavior:smooth}
+    body{font-family:var(--font-b);background:var(--navy);color:var(--text-primary);overflow-x:hidden;cursor:none}
+    /* CURSOR */
+    #cursor{width:12px;height:12px;background:var(--cyan);border-radius:50%;position:fixed;top:0;left:0;pointer-events:none;z-index:9999;box-shadow:0 0 12px var(--cyan),0 0 24px var(--cyan);transition:transform .12s,background .2s}
+    #cursor-ring{width:36px;height:36px;border:1.5px solid rgba(0,212,255,.5);border-radius:50%;position:fixed;top:0;left:0;pointer-events:none;z-index:9998;transition:transform .18s ease}
+    body.hov #cursor{transform:scale(1.8);background:var(--violet);box-shadow:0 0 16px var(--violet)}
+    body.hov #cursor-ring{width:52px;height:52px;border-color:rgba(123,47,255,.7);margin:-8px 0 0 -8px}
+    /* STARFIELD */
+    #sf{position:fixed;inset:0;z-index:0;background:radial-gradient(ellipse at 20% 40%,rgba(123,47,255,.12) 0%,transparent 60%),radial-gradient(ellipse at 80% 20%,rgba(0,212,255,.08) 0%,transparent 55%),linear-gradient(180deg,#050818 0%,#0A0F2C 60%,#080d24 100%)}
+    #app{position:relative;z-index:1}
+    /* SCROLLBAR */
+    ::-webkit-scrollbar{width:5px}::-webkit-scrollbar-track{background:var(--navy)}::-webkit-scrollbar-thumb{background:linear-gradient(var(--cyan),var(--violet));border-radius:4px}
+
+    /* ── NAVBAR ── */
+    nav{position:fixed;top:0;left:0;right:0;z-index:1000;padding:0 2rem;height:70px;display:flex;align-items:center;justify-content:space-between;background:rgba(10,15,44,.55);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border-bottom:1px solid rgba(0,212,255,.12);box-shadow:0 4px 32px rgba(0,0,0,.4);transition:background .3s}
+    nav.sc{background:rgba(8,12,35,.9);border-bottom-color:rgba(0,212,255,.22)}
+    .nl{display:flex;align-items:center;gap:.6rem;text-decoration:none;flex-shrink:0}
+    .li{width:38px;height:38px;background:linear-gradient(135deg,var(--cyan),var(--violet));border-radius:10px;display:flex;align-items:center;justify-content:center;font-family:var(--font-d);font-weight:900;font-size:1rem;color:#fff;box-shadow:0 0 16px var(--cyan-glow);transition:transform .3s;position:relative;overflow:hidden}
+    .li::after{content:'';position:absolute;top:-50%;left:-50%;width:200%;height:200%;background:linear-gradient(45deg,transparent 40%,rgba(255,255,255,.15) 50%,transparent 60%);transform:translateX(-100%);transition:transform .5s}
+    .nl:hover .li::after{transform:translateX(100%)}
+    .nl:hover .li{transform:rotate(-5deg) scale(1.1)}
+    .lt{font-family:var(--font-d);font-size:1.3rem;font-weight:700;letter-spacing:.12em;background:linear-gradient(90deg,var(--cyan),#a78bff);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+    .ls{font-size:.6rem;letter-spacing:.25em;color:var(--text-muted);display:block;text-transform:uppercase}
+    .nlinks{display:flex;align-items:center;gap:.2rem;list-style:none}
+    .nlinks a{font-family:var(--font-b);font-size:.78rem;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--text-muted);text-decoration:none;padding:.42rem .65rem;border-radius:8px;position:relative;transition:color .25s,background .25s;white-space:nowrap;display:flex;align-items:center;gap:.32rem}
+    .nlinks a svg{width:13px;height:13px;flex-shrink:0}
+    .nlinks a::after{content:'';position:absolute;bottom:4px;left:50%;right:50%;height:1.5px;background:linear-gradient(90deg,var(--cyan),var(--violet));border-radius:2px;transition:left .3s,right .3s}
+    .nlinks a:hover,.nlinks a.active{color:var(--cyan);background:rgba(0,212,255,.06)}
+    .nlinks a:hover::after,.nlinks a.active::after{left:12px;right:12px}
+    .ncta{display:flex;align-items:center;gap:.6rem;flex-shrink:0}
+    .bg{font-family:var(--font-b);font-size:.8rem;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--cyan);background:transparent;border:1px solid rgba(0,212,255,.35);padding:.45rem 1.1rem;border-radius:8px;cursor:none;text-decoration:none;transition:background .25s,border-color .25s,box-shadow .25s,transform .2s;white-space:nowrap}
+    .bg:hover{background:rgba(0,212,255,.1);border-color:var(--cyan);box-shadow:0 0 16px var(--cyan-glow);transform:translateY(-1px)}
+    .bp{font-family:var(--font-b);font-size:.8rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#fff;background:linear-gradient(135deg,var(--cyan),var(--violet));border:none;padding:.5rem 1.2rem;border-radius:8px;cursor:none;text-decoration:none;transition:transform .2s,box-shadow .25s;box-shadow:0 0 20px rgba(0,212,255,.2);white-space:nowrap;position:relative;overflow:hidden}
+    .bp::before{content:'';position:absolute;inset:0;background:linear-gradient(135deg,var(--violet),var(--cyan));opacity:0;transition:opacity .3s}
+    .bp:hover::before{opacity:1}
+    .bp:hover{transform:translateY(-2px);box-shadow:0 4px 24px rgba(0,212,255,.35)}
+    .bp span{position:relative;z-index:1}
+    .ham{display:none;flex-direction:column;gap:5px;cursor:none;padding:6px;border:none;background:transparent}
+    .ham span{display:block;width:24px;height:2px;background:var(--cyan);border-radius:2px;transition:transform .3s,opacity .3s}
+    .ham.open span:nth-child(1){transform:translateY(7px) rotate(45deg)}
+    .ham.open span:nth-child(2){opacity:0}
+    .ham.open span:nth-child(3){transform:translateY(-7px) rotate(-45deg)}
+    .mm{display:none;position:fixed;top:70px;left:0;right:0;background:rgba(8,12,35,.97);backdrop-filter:blur(24px);border-bottom:1px solid rgba(0,212,255,.15);z-index:999;padding:1rem 0 1.5rem;flex-direction:column;transform:translateY(-110%);transition:transform .4s cubic-bezier(.4,0,.2,1)}
+    .mm.open{transform:translateY(0);display:flex}
+    .mm a{font-family:var(--font-b);font-size:.95rem;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--text-muted);text-decoration:none;padding:.8rem 2rem;border-left:2px solid transparent;transition:color .2s,border-color .2s,background .2s;display:flex;align-items:center;gap:.7rem}
+    .mm a:hover{color:var(--cyan);border-left-color:var(--cyan);background:rgba(0,212,255,.05)}
+    .mm svg{width:16px;height:16px;flex-shrink:0}
+    .mm .mc{display:flex;gap:.8rem;padding:1rem 2rem 0;border-top:1px solid rgba(0,212,255,.1);margin-top:.5rem}
+    .mm .mc a{padding:.5rem 1rem;border-left:none;flex:1;justify-content:center}
+
+    /* ── SECTION COMMONS ── */
+    section{position:relative;overflow:hidden}
+    .sh{text-align:center;margin-bottom:3.5rem}
+    .st{display:inline-block;font-family:var(--font-d);font-size:.6rem;letter-spacing:.28em;text-transform:uppercase;color:var(--cyan);background:rgba(0,212,255,.08);border:1px solid rgba(0,212,255,.2);border-radius:100px;padding:.3rem 1rem;margin-bottom:1rem}
+    .stt{font-family:var(--font-d);font-size:clamp(1.6rem,4vw,2.8rem);font-weight:700;line-height:1.15;margin-bottom:.9rem}
+    .stt .g{background:linear-gradient(90deg,var(--cyan),var(--violet));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+    .sd{font-size:1.05rem;color:var(--text-muted);max-width:560px;margin:0 auto;line-height:1.7}
+    .orb{position:absolute;border-radius:50%;filter:blur(80px);pointer-events:none;animation:fo 9s ease-in-out infinite}
+    @keyframes fo{0%,100%{transform:translate(0,0)}33%{transform:translate(30px,-20px)}66%{transform:translate(-20px,15px)}}
+
+    /* ── 1. HERO SLIDER ── */
+    .hs{min-height:100vh;padding-top:70px;display:flex;align-items:center;justify-content:center;position:relative}
+    .st-track{position:absolute;inset:0}
+    .slide{position:absolute;inset:0;opacity:0;transition:opacity 1.2s ease;background-size:cover;background-position:center}
+    .slide.active{opacity:1}
+    .slide::after{content:'';position:absolute;inset:0;background:linear-gradient(135deg,rgba(10,15,44,.82) 0%,rgba(10,15,44,.45) 50%,rgba(10,15,44,.78) 100%)}
+    .slide-1{background-image:url('https://images.unsplash.com/photo-1534438327276-14e5300c3a48?w=1600&q=80')}
+    .slide-2{background-image:url('https://images.unsplash.com/photo-1571019614242-c5c5dee9f50b?w=1600&q=80')}
+    .slide-3{background-image:url('https://images.unsplash.com/photo-1517836357463-d25dfeac3438?w=1600&q=80')}
+    .hc{position:relative;z-index:2;text-align:center;padding:2rem;max-width:860px;width:100%}
+    .hbadge{display:inline-flex;align-items:center;gap:.5rem;background:rgba(0,212,255,.08);border:1px solid rgba(0,212,255,.22);border-radius:100px;padding:.35rem 1rem;font-size:.72rem;font-weight:600;letter-spacing:.15em;text-transform:uppercase;color:var(--cyan);margin-bottom:2rem;animation:fu .8s ease both}
+    .hbadge .dot{width:6px;height:6px;background:var(--cyan);border-radius:50%;animation:pd 2s infinite}
+    .htag{font-family:var(--font-d);font-size:clamp(1.9rem,6.5vw,5rem);font-weight:900;line-height:1.05;margin-bottom:1.4rem;animation:fu .8s .1s ease both}
+    .htag .l1{display:block;color:var(--text-primary)}
+    .htag .l2{display:block;background:linear-gradient(90deg,var(--cyan) 0%,var(--violet) 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+    .hsub{font-size:clamp(.95rem,2.2vw,1.18rem);color:var(--text-muted);max-width:580px;margin:0 auto 2.5rem;line-height:1.75;animation:fu .8s .2s ease both}
+    .hbtns{display:flex;gap:1rem;justify-content:center;flex-wrap:wrap;animation:fu .8s .3s ease both}
+    .hbtns .bp{padding:.88rem 2.4rem;font-size:.92rem}
+    .hbtns .bg{padding:.85rem 2rem;font-size:.92rem}
+    .sdots{position:absolute;bottom:2.5rem;left:50%;transform:translateX(-50%);display:flex;gap:.6rem;z-index:3}
+    .sdot{width:8px;height:8px;border-radius:50%;background:rgba(255,255,255,.25);cursor:none;transition:background .3s,transform .3s}
+    .sdot.active{background:var(--cyan);transform:scale(1.3);box-shadow:0 0 8px var(--cyan)}
+    .spb{position:absolute;bottom:0;left:0;height:2px;background:linear-gradient(90deg,var(--cyan),var(--violet));z-index:3;animation:spba 4s linear infinite}
+    @keyframes spba{from{width:0}to{width:100%}}
+
+    /* ── 2. PARTNERS ── */
+    .pt{padding:3.5rem 0;border-top:1px solid rgba(0,212,255,.07);border-bottom:1px solid rgba(0,212,255,.07);background:rgba(0,0,0,.15)}
+    .ptl{text-align:center;font-size:.68rem;letter-spacing:.28em;text-transform:uppercase;color:var(--text-muted);margin-bottom:2rem;font-family:var(--font-d)}
+    .mw{overflow:hidden;position:relative}
+    .mw::before,.mw::after{content:'';position:absolute;top:0;bottom:0;width:120px;z-index:2;pointer-events:none}
+    .mw::before{left:0;background:linear-gradient(to right,rgba(10,15,44,1),transparent)}
+    .mw::after{right:0;background:linear-gradient(to left,rgba(10,15,44,1),transparent)}
+    .mt{display:flex;gap:3.5rem;align-items:center;animation:mq 22s linear infinite;width:max-content}
+    .mt:hover{animation-play-state:paused}
+    @keyframes mq{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+    .plo{display:flex;align-items:center;gap:.7rem;white-space:nowrap;font-family:var(--font-d);font-size:.85rem;font-weight:700;letter-spacing:.12em;color:rgba(232,244,255,.3);transition:color .3s,filter .3s;filter:grayscale(1);padding:.4rem .8rem;border-radius:8px}
+    .plo:hover{color:var(--cyan);filter:grayscale(0) drop-shadow(0 0 8px var(--cyan))}
+    .plo svg{width:28px;height:28px;flex-shrink:0;opacity:.5;transition:opacity .3s}
+    .plo:hover svg{opacity:1}
+
+    /* ── 3. WHY US ── */
+    .wu{padding:7rem 2rem}
+    .wg{max-width:1200px;margin:0 auto;display:grid;grid-template-columns:1fr 1fr;gap:4rem;align-items:center}
+    .wpts{display:flex;flex-direction:column;gap:1.4rem;margin-top:2.2rem}
+    .wpt{display:flex;gap:1rem;align-items:flex-start;background:rgba(0,212,255,.03);border:1px solid rgba(0,212,255,.1);border-radius:16px;padding:1.2rem 1.4rem;transition:border-color .3s,background .3s,transform .3s}
+    .wpt:hover{border-color:rgba(0,212,255,.3);background:rgba(0,212,255,.07);transform:translateX(6px)}
+    .wpi{width:42px;height:42px;border-radius:12px;flex-shrink:0;background:linear-gradient(135deg,rgba(0,212,255,.15),rgba(123,47,255,.15));display:flex;align-items:center;justify-content:center;border:1px solid rgba(0,212,255,.2)}
+    .wpi svg{width:20px;height:20px;color:var(--cyan)}
+    .wptx h4{font-family:var(--font-d);font-size:.8rem;font-weight:700;letter-spacing:.06em;color:var(--text-primary);margin-bottom:.3rem}
+    .wptx p{font-size:.9rem;color:var(--text-muted);line-height:1.6}
+    .wr{display:flex;flex-direction:column;align-items:flex-start;gap:2rem}
+    .wst{display:grid;grid-template-columns:1fr 1fr;gap:1.2rem;width:100%}
+    .sc{background:rgba(255,255,255,.03);border:1px solid rgba(0,212,255,.12);border-radius:18px;padding:1.5rem;text-align:center;transition:border-color .3s,transform .3s,box-shadow .3s;backdrop-filter:blur(10px)}
+    .sc:hover{border-color:var(--cyan);transform:translateY(-4px);box-shadow:0 12px 40px rgba(0,212,255,.1)}
+    .sn{font-family:var(--font-d);font-size:2.2rem;font-weight:900;background:linear-gradient(135deg,var(--cyan),var(--violet));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+    .sl{font-size:.8rem;color:var(--text-muted);letter-spacing:.06em;margin-top:.3rem}
+    .bjoin{font-family:var(--font-b);font-size:.95rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#fff;text-decoration:none;padding:.9rem 2.5rem;border-radius:12px;display:inline-block;background:linear-gradient(135deg,var(--cyan) 0%,var(--violet) 50%,var(--cyan) 100%);background-size:200% 200%;background-position:0% 50%;transition:background-position .5s ease,transform .25s,box-shadow .25s;box-shadow:0 0 24px rgba(0,212,255,.25);cursor:none}
+    .bjoin:hover{background-position:100% 50%;transform:translateY(-3px) scale(1.03);box-shadow:0 6px 32px rgba(123,47,255,.45)}
+
+    /* ── 4. SERVICES ── */
+    .sv{padding:7rem 2rem;background:rgba(0,0,0,.12)}
+    .svg{max-width:1200px;margin:0 auto;display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:1.5rem}
+    .svc{background:rgba(255,255,255,.04);border:1px solid rgba(0,212,255,.1);border-radius:20px;overflow:hidden;transition:transform .35s,border-color .35s,box-shadow .35s;cursor:none;text-decoration:none;display:block;position:relative}
+    .svc::before{content:'';position:absolute;inset:0;border-radius:20px;background:linear-gradient(135deg,rgba(0,212,255,.06),rgba(123,47,255,.06));opacity:0;transition:opacity .35s}
+    .svc:hover{transform:translateY(-10px);border-color:rgba(0,212,255,.45);box-shadow:0 20px 50px rgba(0,212,255,.12)}
+    .svc:hover::before{opacity:1}
+    .siw{overflow:hidden;position:relative}
+    .si{width:100%;height:180px;object-fit:cover;display:block;transition:transform .5s}
+    .svc:hover .si{transform:scale(1.06)}
+    .sio{position:absolute;inset:0;background:linear-gradient(to bottom,transparent 40%,rgba(10,15,44,.9) 100%)}
+    .sb{padding:1.4rem 1.4rem 1.6rem;position:relative}
+    .sic{width:40px;height:40px;border-radius:10px;background:linear-gradient(135deg,rgba(0,212,255,.18),rgba(123,47,255,.18));border:1px solid rgba(0,212,255,.25);display:flex;align-items:center;justify-content:center;margin-bottom:.9rem}
+    .sic svg{width:20px;height:20px;color:var(--cyan)}
+    .svc h3{font-family:var(--font-d);font-size:.85rem;font-weight:700;letter-spacing:.06em;color:var(--text-primary);margin-bottom:.5rem}
+    .svc p{font-size:.88rem;color:var(--text-muted);line-height:1.6}
+    .slk{display:inline-flex;align-items:center;gap:.4rem;margin-top:1rem;font-size:.78rem;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--cyan);transition:gap .3s}
+    .svc:hover .slk{gap:.7rem}
+    .slk svg{width:14px;height:14px;transition:transform .3s}
+    .svc:hover .slk svg{transform:translateX(4px)}
+
+    /* ── 5. SUCCESS STORIES ── */
+    .ss{padding:7rem 2rem}
+    .ssg{max-width:1200px;margin:0 auto;display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:2rem}
+    .stc{background:rgba(255,255,255,.04);border:1px solid rgba(0,212,255,.1);border-radius:22px;overflow:hidden;transition:transform .35s,box-shadow .35s,border-color .35s;position:relative}
+    .stc:hover{transform:translateY(-8px);box-shadow:0 24px 60px rgba(0,0,0,.4),0 0 40px rgba(0,212,255,.08);border-color:rgba(0,212,255,.35)}
+    .str{display:grid;grid-template-columns:1fr 1fr;height:200px;position:relative}
+    .sbef,.saft{position:relative;overflow:hidden}
+    .sbef img,.saft img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .5s}
+    .stc:hover .sbef img,.stc:hover .saft img{transform:scale(1.06)}
+    .slbl{position:absolute;bottom:8px;left:50%;transform:translateX(-50%);font-size:.6rem;font-weight:700;letter-spacing:.18em;text-transform:uppercase;padding:.22rem .7rem;border-radius:100px}
+    .sbef .slbl{background:rgba(255,80,80,.8);color:#fff}
+    .saft .slbl{background:rgba(0,212,255,.85);color:#0A0F2C}
+    .sdiv{position:absolute;left:50%;top:0;bottom:0;width:2px;background:linear-gradient(180deg,var(--cyan),var(--violet));z-index:2}
+    .sdivi{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:28px;height:28px;background:var(--navy);border:2px solid var(--cyan);border-radius:50%;display:flex;align-items:center;justify-content:center;z-index:3}
+    .sdivi svg{width:14px;height:14px;color:var(--cyan)}
+    .stbd{padding:1.4rem;display:flex;align-items:center;gap:1rem}
+    .stav{width:52px;height:52px;border-radius:14px;object-fit:cover;flex-shrink:0;border:2px solid rgba(0,212,255,.3)}
+    .sti h4{font-family:var(--font-d);font-size:.78rem;font-weight:700;letter-spacing:.06em;margin-bottom:.25rem}
+    .sti p{font-size:.83rem;color:var(--text-muted);line-height:1.5}
+    .stbg{margin-left:auto;flex-shrink:0;background:linear-gradient(135deg,rgba(0,212,255,.15),rgba(123,47,255,.15));border:1px solid rgba(0,212,255,.25);border-radius:10px;padding:.4rem .7rem;text-align:center}
+    .stbg .v{font-family:var(--font-d);font-size:1rem;font-weight:900;color:var(--cyan);display:block}
+    .stbg .u{font-size:.6rem;color:var(--text-muted);letter-spacing:.1em}
+
+    /* ── 6. REVIEWS ── */
+    .rv{padding:7rem 2rem;background:rgba(0,0,0,.14)}
+    .rg{max-width:1100px;margin:0 auto;display:grid;grid-template-columns:1fr 1fr;gap:1.4rem}
+    .rc{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.09);border-radius:18px;padding:1.6rem 1.8rem;display:flex;gap:1.1rem;align-items:flex-start;transition:transform .3s,border-color .35s,box-shadow .35s,background .3s;backdrop-filter:blur(12px);position:relative;overflow:hidden}
+    .rc::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,var(--cyan),var(--violet));opacity:0;transition:opacity .3s}
+    .rc:hover{transform:translateY(-5px);border-color:rgba(0,212,255,.3);box-shadow:0 16px 48px rgba(0,0,0,.35);background:rgba(255,255,255,.09)}
+    .rc:hover::before{opacity:1}
+    .rav{width:52px;height:52px;border-radius:50%;object-fit:cover;flex-shrink:0;border:2px solid rgba(0,212,255,.35)}
+    .rco{flex:1}
+    .rn{font-family:var(--font-d);font-size:.72rem;font-weight:700;letter-spacing:.08em;color:var(--text-primary);margin-bottom:.15rem}
+    .rr{font-size:.72rem;color:var(--cyan);letter-spacing:.06em;margin-bottom:.6rem}
+    .rss{display:flex;gap:2px;margin-bottom:.55rem}
+    .rss svg{width:13px;height:13px;fill:#f5b843}
+    .rtxt{font-size:.9rem;color:var(--text-muted);line-height:1.65;font-style:italic}
+    .qi{position:absolute;right:1.4rem;bottom:1.2rem;opacity:.07}
+    .qi svg{width:44px;height:44px;color:var(--cyan)}
+
+    /* ── FOOTER CTA ── */
+    .fct{padding:6rem 2rem;text-align:center;background:linear-gradient(180deg,transparent,rgba(123,47,255,.08) 50%,rgba(0,212,255,.05))}
+    .fct h2{font-family:var(--font-d);font-size:clamp(1.5rem,4vw,2.6rem);font-weight:900;margin-bottom:1rem}
+    .fct p{color:var(--text-muted);margin-bottom:2.5rem;font-size:1rem}
+
+    /* ── ANIMATIONS & REVEAL ── */
+    .rev{opacity:0;transform:translateY(32px);transition:opacity .7s ease,transform .7s ease}
+    .rev.vis{opacity:1;transform:translateY(0)}
+    .d1{transition-delay:.1s}.d2{transition-delay:.2s}.d3{transition-delay:.3s}.d4{transition-delay:.4s}
+    @keyframes fu{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:translateY(0)}}
+    @keyframes pd{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.5;transform:scale(.8)}}
+
+    /* ── RESPONSIVE ── */
+    @media(max-width:900px){.nlinks,.ncta{display:none}.ham{display:flex}.wg{grid-template-columns:1fr;gap:2.5rem}.wr{align-items:stretch}.rg{grid-template-columns:1fr}}
+    @media(max-width:640px){.svg{grid-template-columns:1fr}.ssg{grid-template-columns:1fr}.wst{grid-template-columns:1fr 1fr}.hbtns{flex-direction:column;align-items:center}.hbtns a{width:100%;max-width:280px;text-align:center}.str{height:160px}.stt{font-size:1.5rem}}
+    @media(max-width:400px){.plo{font-size:.72rem}}
+  </style>
+</head>
+<body>
+<div id="cursor"></div>
+<div id="cursor-ring"></div>
+<canvas id="sf"></canvas>
+<div id="app">
+
+<!-- ══ NAV ══ -->
+<nav id="nav">
+  <a href="#home" class="nl">
+    <div class="li">NX</div>
+    <div><span class="lt">NEXFIT</span><span class="ls">Elite Fitness</span></div>
+  </a>
+  <ul class="nlinks">
+    <li><a href="#home" class="active"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>Home</a></li>
+    <li><a href="#why-us"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 8v4m0 4h.01"/></svg>Why Us</a></li>
+    <li><a href="#services"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6.5 6.5h11m-11 11h11M3 10h18M3 14h18"/></svg>Services</a></li>
+    <li><a href="#success"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 2H6v7a6 6 0 0012 0V2z"/><path d="M4 22h16"/></svg>Results</a></li>
+    <li><a href="#reviews"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg>Reviews</a></li>
+    <li><a href="bmi.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>BMI</a></li>
+    <li><a href="workout.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6.5 6.5h11m-11 11h11M3 10h18M3 14h18"/></svg>Workouts</a></li>
+    <li><a href="dashboard.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>Dashboard</a></li>
+  </ul>
+  <div class="ncta">
+    <a href="login.html" class="bg">Log In</a>
+    <a href="signup.html" class="bp"><span>Sign Up Free</span></a>
+  </div>
+  <button class="ham" id="ham"><span></span><span></span><span></span></button>
+</nav>
+
+<div class="mm" id="mm">
+  <a href="#home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>Home</a>
+  <a href="#why-us"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 8v4m0 4h.01"/></svg>Why Us</a>
+  <a href="#services"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6.5 6.5h11m-11 11h11M3 10h18M3 14h18"/></svg>Services</a>
+  <a href="#success"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 2H6v7a6 6 0 0012 0V2z"/></svg>Transformations</a>
+  <a href="#reviews"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg>Reviews</a>
+  <a href="bmi.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>BMI Calculator</a>
+  <a href="workout.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6.5 6.5h11m-11 11h11M3 10h18M3 14h18"/></svg>Workout Plans</a>
+  <a href="dashboard.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>My Dashboard</a>
+  <div class="mc">
+    <a href="login.html" class="bg">Log In</a>
+    <a href="signup.html" class="bp"><span>Sign Up</span></a>
+  </div>
+</div>
+
+<!-- ══ 1. HERO ══ -->
+<section class="hs" id="home">
+  <div class="orb" style="width:420px;height:420px;background:rgba(123,47,255,.1);top:-10%;left:-12%"></div>
+  <div class="orb" style="width:320px;height:320px;background:rgba(0,212,255,.08);top:20%;right:-8%;animation-delay:-4s"></div>
+  <div class="st-track" id="slT">
+    <div class="slide slide-1 active"></div>
+    <div class="slide slide-2"></div>
+    <div class="slide slide-3"></div>
+  </div>
+  <div class="hc">
+    <div class="hbadge"><span class="dot"></span>Next-Gen Fitness Platform</div>
+    <h1 class="htag">
+      <span class="l1" id="hl1">Forge Your</span>
+      <span class="l2" id="hl2">Elite Physique</span>
+    </h1>
+    <p class="hsub" id="hsub">Advanced workout intelligence, real-time analytics, and AI-powered coaching — engineered for athletes who demand more.</p>
+    <div class="hbtns">
+      <a href="signup.html" class="bp"><span>Begin Your Journey</span></a>
+      <a href="#services" class="bg">Explore Services</a>
+    </div>
+  </div>
+  <div class="sdots" id="dots">
+    <div class="sdot active" data-i="0"></div>
+    <div class="sdot" data-i="1"></div>
+    <div class="sdot" data-i="2"></div>
+  </div>
+  <div class="spb" id="spb"></div>
+</section>
+
+<!-- ══ 2. PARTNERS ══ -->
+<section class="pt" id="partners">
+  <p class="ptl">Trusted Partners &amp; Sponsors</p>
+  <div class="mw">
+    <div class="mt">
+      <div class="plo"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 14H9V8h2v8zm4 0h-2V8h2v8z"/></svg>NIKE FITNESS</div>
+      <div class="plo"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M20 7H4c-1.1 0-2 .9-2 2v6c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V9c0-1.1-.9-2-2-2zm-8 7c-1.66 0-3-1.34-3-3s1.34-3 3-3 3 1.34 3 3-1.34 3-3 3z"/></svg>UNDER ARMOUR</div>
+      <div class="plo"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4z"/></svg>MYPROTEIN</div>
+      <div class="plo"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M13 2.05v2.02c3.95.49 7 3.85 7 7.93 0 3.21-1.81 6-4.72 7.28L13 17v5l5-3-1.22-1.22C19.91 16.07 22 13.14 22 10c0-5.18-3.94-9.45-9-9.95zM11 2.05C5.95 2.55 2 6.82 2 12c0 3.14 2.09 6.07 5.22 7.78L6 21l5 3v-5l-2.28 2.28C6.81 20 5 17.21 5 14c0-4.08 3.05-7.44 7-7.93V2.05z"/></svg>OPTIMUM NUTRITION</div>
+      <div class="plo"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M17 12h-5v5h5v-5zM16 1v2H8V1H6v2H5c-1.11 0-1.99.9-1.99 2L3 19c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2h-1V1h-2zm3 18H5V8h14v11z"/></svg>PELOTON</div>
+      <div class="plo"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3c-4.97 0-9 4.03-9 9s4.03 9 9 9 9-4.03 9-9-4.03-9-9-9zm1 14h-2v-6h2v6zm0-8h-2V7h2v2z"/></svg>GARMIN SPORT</div>
+      <div class="plo"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-7 3c1.93 0 3.5 1.57 3.5 3.5S13.93 13 12 13s-3.5-1.57-3.5-3.5S10.07 6 12 6zm7 13H5v-.23c0-.62.28-1.2.76-1.58C7.47 15.82 9.64 15 12 15s4.53.82 6.24 2.19c.48.38.76.97.76 1.58V19z"/></svg>GYMSHARK</div>
+      <div class="plo"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M4.5 6.375a4.125 4.125 0 118.25 0 4.125 4.125 0 01-8.25 0zM14.25 8.625a3.375 3.375 0 116.75 0 3.375 3.375 0 01-6.75 0z"/></svg>WHOOP LAB</div>
+      <!-- Duplicate set for seamless loop -->
+      <div class="plo"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 14H9V8h2v8zm4 0h-2V8h2v8z"/></svg>NIKE FITNESS</div>
+      <div class="plo"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M20 7H4c-1.1 0-2 .9-2 2v6c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V9c0-1.1-.9-2-2-2zm-8 7c-1.66 0-3-1.34-3-3s1.34-3 3-3 3 1.34 3 3-1.34 3-3 3z"/></svg>UNDER ARMOUR</div>
+      <div class="plo"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4z"/></svg>MYPROTEIN</div>
+      <div class="plo"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M13 2.05v2.02c3.95.49 7 3.85 7 7.93 0 3.21-1.81 6-4.72 7.28L13 17v5l5-3-1.22-1.22C19.91 16.07 22 13.14 22 10c0-5.18-3.94-9.45-9-9.95zM11 2.05C5.95 2.55 2 6.82 2 12c0 3.14 2.09 6.07 5.22 7.78L6 21l5 3v-5l-2.28 2.28C6.81 20 5 17.21 5 14c0-4.08 3.05-7.44 7-7.93V2.05z"/></svg>OPTIMUM NUTRITION</div>
+      <div class="plo"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M17 12h-5v5h5v-5zM16 1v2H8V1H6v2H5c-1.11 0-1.99.9-1.99 2L3 19c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2h-1V1h-2zm3 18H5V8h14v11z"/></svg>PELOTON</div>
+      <div class="plo"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3c-4.97 0-9 4.03-9 9s4.03 9 9 9 9-4.03 9-9-4.03-9-9-9zm1 14h-2v-6h2v6zm0-8h-2V7h2v2z"/></svg>GARMIN SPORT</div>
+      <div class="plo"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-7 3c1.93 0 3.5 1.57 3.5 3.5S13.93 13 12 13s-3.5-1.57-3.5-3.5S10.07 6 12 6zm7 13H5v-.23c0-.62.28-1.2.76-1.58C7.47 15.82 9.64 15 12 15s4.53.82 6.24 2.19c.48.38.76.97.76 1.58V19z"/></svg>GYMSHARK</div>
+      <div class="plo"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M4.5 6.375a4.125 4.125 0 118.25 0 4.125 4.125 0 01-8.25 0zM14.25 8.625a3.375 3.375 0 116.75 0 3.375 3.375 0 01-6.75 0z"/></svg>WHOOP LAB</div>
+    </div>
+  </div>
+</section>
+
+<!-- ══ 3. WHY US ══ -->
+<section class="wu" id="why-us">
+  <div class="orb" style="width:350px;height:350px;background:rgba(0,212,255,.07);bottom:-10%;right:-8%;animation-delay:-2s"></div>
+  <div class="wg">
+    <div>
+      <div style="text-align:left">
+        <span class="st rev">Our Advantage</span>
+        <h2 class="stt rev d1" style="margin-top:.5rem">Why Athletes Choose <span class="g">NEXFIT</span></h2>
+        <p class="sd rev d2" style="margin:0;max-width:480px">We blend cutting-edge technology with proven training science to deliver results that go beyond ordinary fitness platforms.</p>
+      </div>
+      <div class="wpts">
+        <div class="wpt rev d1">
+          <div class="wpi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg></div>
+          <div class="wptx"><h4>AI-Powered Personalisation</h4><p>Adaptive algorithms craft workout plans that evolve with your performance, body metrics, and goals in real-time.</p></div>
+        </div>
+        <div class="wpt rev d2">
+          <div class="wpi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg></div>
+          <div class="wptx"><h4>Deep Analytics Dashboard</h4><p>Track strength curves, body composition, caloric balance, and recovery scores with clinical-grade precision.</p></div>
+        </div>
+        <div class="wpt rev d3">
+          <div class="wpi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75"/></svg></div>
+          <div class="wptx"><h4>World-Class Expert Network</h4><p>Access certified trainers, dietitians, and sports psychologists — all within a single seamless platform.</p></div>
+        </div>
+        <div class="wpt rev d4">
+          <div class="wpi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 2H6v7a6 6 0 0012 0V2z"/><path d="M4 22h16M10 14.66V17M14 14.66V17"/></svg></div>
+          <div class="wptx"><h4>Proven Transformation Results</h4><p>Over 94% of active members report measurable progress within the first 60 days of their programme.</p></div>
+        </div>
+      </div>
+    </div>
+    <div class="wr">
+      <div class="wst rev">
+        <div class="sc"><div class="sn">50K+</div><div class="sl">Active Members</div></div>
+        <div class="sc"><div class="sn">94%</div><div class="sl">Success Rate</div></div>
+        <div class="sc"><div class="sn">200+</div><div class="sl">Expert Trainers</div></div>
+        <div class="sc"><div class="sn">4.9★</div><div class="sl">Avg. Rating</div></div>
+      </div>
+      <a href="#services" class="bjoin rev d1">Explore Our Services &nbsp;→</a>
+    </div>
+  </div>
+</section>
+
+<!-- ══ 4. SERVICES ══ -->
+<section class="sv" id="services">
+  <div class="sh">
+    <span class="st rev">What We Offer</span>
+    <h2 class="stt rev d1">Our <span class="g">Core Services</span></h2>
+    <p class="sd rev d2">Everything you need to build, track, and sustain peak performance — in one powerful platform.</p>
+  </div>
+  <div class="svg">
+    <a href="workout.html" class="svc rev">
+      <div class="siw"><img class="si" src="https://images.unsplash.com/photo-1583454110551-21f2fa2afe61?w=600&q=75" alt="Workout" loading="lazy"/><div class="sio"></div></div>
+      <div class="sb">
+        <div class="sic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6.5 6.5h11m-11 11h11M3 10h18M3 14h18"/></svg></div>
+        <h3>Workout Sessions</h3>
+        <p>Structured strength, HIIT, and mobility programmes tailored to every fitness level.</p>
+        <div class="slk">Explore<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14M12 5l7 7-7 7"/></svg></div>
+      </div>
+    </a>
+    <a href="nutrition.html" class="svc rev d1">
+      <div class="siw"><img class="si" src="https://images.unsplash.com/photo-1490645935967-10de6ba17061?w=600&q=75" alt="Nutrition" loading="lazy"/><div class="sio"></div></div>
+      <div class="sb">
+        <div class="sic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 8v4l3 3"/></svg></div>
+        <h3>Nutrition Plan</h3>
+        <p>Personalised macro targets with meal plans crafted by registered dietitians.</p>
+        <div class="slk">Explore<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14M12 5l7 7-7 7"/></svg></div>
+      </div>
+    </a>
+    <a href="consultation.html" class="svc rev d2">
+      <div class="siw"><img class="si" src="https://images.unsplash.com/photo-1571019613454-1cb2f99b2d8b?w=600&q=75" alt="Consultation" loading="lazy"/><div class="sio"></div></div>
+      <div class="sb">
+        <div class="sic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/></svg></div>
+        <h3>Consultation</h3>
+        <p>One-on-one virtual sessions with elite coaches who design bespoke strategies.</p>
+        <div class="slk">Explore<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14M12 5l7 7-7 7"/></svg></div>
+      </div>
+    </a>
+    <a href="schedule.html" class="svc rev d3">
+      <div class="siw"><img class="si" src="https://images.unsplash.com/photo-1518611012118-696072aa579a?w=600&q=75" alt="Class Schedule" loading="lazy"/><div class="sio"></div></div>
+      <div class="sb">
+        <div class="sic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg></div>
+        <h3>Online Class Schedule</h3>
+        <p>Live and on-demand group classes spanning yoga, boxing, cycling and strength.</p>
+        <div class="slk">Explore<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14M12 5l7 7-7 7"/></svg></div>
+      </div>
+    </a>
+    <a href="bmi.html" class="svc rev d4">
+      <div class="siw"><img class="si" src="https://images.unsplash.com/photo-1559757148-5c350d0d3c56?w=600&q=75" alt="BMI Calculator" loading="lazy"/><div class="sio"></div></div>
+      <div class="sb">
+        <div class="sic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg></div>
+        <h3>BMI Calculator</h3>
+        <p>Instant body mass index analysis with in-depth health category breakdowns.</p>
+        <div class="slk">Explore<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14M12 5l7 7-7 7"/></svg></div>
+      </div>
+    </a>
+  </div>
+</section>
+
+<!-- ══ 5. SUCCESS STORIES ══ -->
+<section class="ss" id="success">
+  <div class="sh">
+    <span class="st rev">Real Results</span>
+    <h2 class="stt rev d1">Member <span class="g">Transformations</span></h2>
+    <p class="sd rev d2">Real members. Real dedication. Life-changing results — verified and celebrated.</p>
+  </div>
+  <div class="ssg">
+    <div class="stc rev">
+      <div class="str">
+        <div class="sbef"><img src="https://images.unsplash.com/photo-1600486913747-55e5470d6f40?w=400&q=70" alt="Before" loading="lazy"/><span class="slbl">Before</span></div>
+        <div class="saft"><img src="https://images.unsplash.com/photo-1530822847156-5df684ec5933?w=400&q=70" alt="After" loading="lazy"/><span class="slbl">After</span></div>
+        <div class="sdiv"><div class="sdivi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14"/></svg></div></div>
+      </div>
+      <div class="stbd">
+        <img class="stav" src="https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=100&q=70" alt="Marcus"/>
+        <div class="sti"><h4>Marcus T.</h4><p>"NEXFIT completely rewired my approach to training. 12 weeks changed everything."</p></div>
+        <div class="stbg"><span class="v">−18kg</span><span class="u">Lost</span></div>
+      </div>
+    </div>
+    <div class="stc rev d1">
+      <div class="str">
+        <div class="sbef"><img src="https://images.unsplash.com/photo-1521747116042-5a810fda9664?w=400&q=70" alt="Before" loading="lazy"/><span class="slbl">Before</span></div>
+        <div class="saft"><img src="https://images.unsplash.com/photo-1611672585731-fa10603fb9e0?w=400&q=70" alt="After" loading="lazy"/><span class="slbl">After</span></div>
+        <div class="sdiv"><div class="sdivi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14"/></svg></div></div>
+      </div>
+      <div class="stbd">
+        <img class="stav" src="https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=100&q=70" alt="Priya"/>
+        <div class="sti"><h4>Priya S.</h4><p>"The nutrition and workout synergy on NEXFIT is unmatched. I feel genuinely powerful."</p></div>
+        <div class="stbg"><span class="v">+8kg</span><span class="u">Muscle</span></div>
+      </div>
+    </div>
+    <div class="stc rev d2">
+      <div class="str">
+        <div class="sbef"><img src="https://images.unsplash.com/photo-1566753323558-f4e0952af115?w=400&q=70" alt="Before" loading="lazy"/><span class="slbl">Before</span></div>
+        <div class="saft"><img src="https://images.unsplash.com/photo-1571019614242-c5c5dee9f50b?w=400&q=70" alt="After" loading="lazy"/><span class="slbl">After</span></div>
+        <div class="sdiv"><div class="sdivi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14"/></svg></div></div>
+      </div>
+      <div class="stbd">
+        <img class="stav" src="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=100&q=70" alt="James"/>
+        <div class="sti"><h4>James R.</h4><p>"Elite-level coaching at a fraction of the cost. Crossed my first marathon finish line at 42."</p></div>
+        <div class="stbg"><span class="v">−22kg</span><span class="u">Lost</span></div>
+      </div>
+    </div>
+    <div class="stc rev d3">
+      <div class="str">
+        <div class="sbef"><img src="https://images.unsplash.com/photo-1517836357463-d25dfeac3438?w=400&q=70" alt="Before" loading="lazy"/><span class="slbl">Before</span></div>
+        <div class="saft"><img src="https://images.unsplash.com/photo-1534438327276-14e5300c3a48?w=400&q=70" alt="After" loading="lazy"/><span class="slbl">After</span></div>
+        <div class="sdiv"><div class="sdivi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14"/></svg></div></div>
+      </div>
+      <div class="stbd">
+        <img class="stav" src="https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=100&q=70" alt="Tom"/>
+        <div class="sti"><h4>Tom W.</h4><p>"Started from zero — never lifted a weight in my life. NEXFIT built my confidence and my body."</p></div>
+        <div class="stbg"><span class="v">+11kg</span><span class="u">Muscle</span></div>
+      </div>
+    </div>
+    <div class="stc rev d4">
+      <div class="str">
+        <div class="sbef"><img src="https://images.unsplash.com/photo-1518310383802-640c2de311b2?w=400&q=70" alt="Before" loading="lazy"/><span class="slbl">Before</span></div>
+        <div class="saft"><img src="https://images.unsplash.com/photo-1604480132736-44c188fe4d20?w=400&q=70" alt="After" loading="lazy"/><span class="slbl">After</span></div>
+        <div class="sdiv"><div class="sdivi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14"/></svg></div></div>
+      </div>
+      <div class="stbd">
+        <img class="stav" src="https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=100&q=70" alt="Aisha"/>
+        <div class="sti"><h4>Aisha N.</h4><p>"Post-pregnancy comeback took 16 weeks. NEXFIT's tailored plan made it sustainable and empowering."</p></div>
+        <div class="stbg"><span class="v">−15kg</span><span class="u">Lost</span></div>
+      </div>
+    </div>
+    <div class="stc rev d5">
+      <div class="str">
+        <div class="sbef"><img src="https://images.unsplash.com/photo-1503023345310-bd7c1de61c7d?w=400&q=70" alt="Before" loading="lazy"/><span class="slbl">Before</span></div>
+        <div class="saft"><img src="https://images.unsplash.com/photo-1583454110551-21f2fa2afe61?w=400&q=70" alt="After" loading="lazy"/><span class="slbl">After</span></div>
+        <div class="sdiv"><div class="sdivi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14"/></svg></div></div>
+      </div>
+      <div class="stbd">
+        <img class="stav" src="https://images.unsplash.com/photo-1519085360753-af0119f7cbe7?w=100&q=70" alt="Carlos"/>
+        <div class="sti"><h4>Carlos M.</h4><p>"Cut body fat from 28% to 14% while keeping every kg of muscle. The science here is real."</p></div>
+        <div class="stbg"><span class="v">−14%</span><span class="u">Body Fat</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══ 6. REVIEWS ══ -->
+<section class="rv" id="reviews">
+  <div class="sh">
+    <span class="st rev">Testimonials</span>
+    <h2 class="stt rev d1">What Our <span class="g">Members Say</span></h2>
+    <p class="sd rev d2">Thousands of athletes trust NEXFIT. Here is what they have to say.</p>
+  </div>
+  <div class="rg">
+    <div class="rc rev">
+      <img class="rav" src="https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=80&q=70" alt="Alex"/>
+      <div class="rco">
+        <div class="rn">Alex P.</div><div class="rr">Strength Athlete</div>
+        <div class="rss"><svg viewBox="0 0 24 24"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg><svg viewBox="0 0 24 24"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg><svg viewBox="0 0 24 24"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg><svg viewBox="0 0 24 24"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg><svg viewBox="0 0 24 24"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg></div>
+        <p class="rtxt">"The personalised programming is genuinely elite. My squat went up 40 kg in only three months of training."</p>
+      </div>
+      <div class="qi"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M14 21v-7.4c0-5.7 3.7-9.6 9-10.6l1 2.2c-2.4.9-4 3.6-4 5.8h4V21h-10zm-14 0v-7.4C0 7.9 3.7 4 9 3l1 2.2c-2.4.9-4 3.6-4 5.8h4V21H0z"/></svg></div>
+    </div>
+    <div class="rc rev d1">
+      <img class="rav" src="https://images.unsplash.com/photo-1580489944761-15a19d654956?w=80&q=70" alt="Sophia"/>
+      <div class="rco">
+        <div class="rn">Sophia M.</div><div class="rr">Marathon Runner</div>
+        <div class="rss"><svg viewBox="0 0 24 24"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg><svg viewBox="0 0 24 24"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg><svg viewBox="0 0 24 24"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg><svg viewBox="0 0 24 24"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg><svg viewBox="0 0 24 24"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg></div>
+        <p class="rtxt">"Nutrition tracking combined with training plans helped me finally run a sub-4 hour marathon last spring."</p>
+      </div>
+      <div class="qi"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M14 21v-7.4c0-5.7 3.7-9.6 9-10.6l1 2.2c-2.4.9-4 3.6-4 5.8h4V21h-10zm-14 0v-7.4C0 7.9 3.7 4 9 3l1 2.2c-2.4.9-4 3.6-4 5.8h4V21H0z"/></svg></div>
+    </div>
+    <div class="rc rev d2">
+      <img class="rav" src="https://images.unsplash.com/photo-1570295999919-56ceb5ecca61?w=80&q=70" alt="Daniel"/>
+      <div class="rco">
+        <div class="rn">Daniel K.</div><div class="rr">Busy Professional</div>
+        <div class="rss"><svg viewBox="0 0 24 24"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg><svg viewBox="0 0 24 24"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg><svg viewBox="0 0 24 24"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg><svg viewBox="0 0 24 24"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg><svg viewBox="0 0 24 24"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg></div>
+        <p class="rtxt">"30-minute sessions designed around my busy schedule. I have not missed a single workout in four months."</p>
+      </div>
+      <div class="qi"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M14 21v-7.4c0-5.7 3.7-9.6 9-10.6l1 2.2c-2.4.9-4 3.6-4 5.8h4V21h-10zm-14 0v-7.4C0 7.9 3.7 4 9 3l1 2.2c-2.4.9-4 3.6-4 5.8h4V21H0z"/></svg></div>
+    </div>
+    <div class="rc rev d1">
+      <img class="rav" src="https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=80&q=70" alt="Aisha"/>
+      <div class="rco">
+        <div class="rn">Aisha B.</div><div class="rr">Yoga &amp; Wellness</div>
+        <div class="rss"><svg viewBox="0 0 24 24"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg><svg viewBox="0 0 24 24"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg><svg viewBox="0 0 24 24"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg><svg viewBox="0 0 24 24"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg><svg viewBox="0 0 24 24"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg></div>
+        <p class="rtxt">"The mindfulness and recovery modules complement the physical training perfectly. Truly holistic wellness."</p>
+      </div>
+      <div class="qi"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M14 21v-7.4c0-5.7 3.7-9.6 9-10.6l1 2.2c-2.4.9-4 3.6-4 5.8h4V21h-10zm-14 0v-7.4C0 7.9 3.7 4 9 3l1 2.2c-2.4.9-4 3.6-4 5.8h4V21H0z"/></svg></div>
+    </div>
+    <div class="rc rev d2">
+      <img class="rav" src="https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=80&q=70" alt="Tom"/>
+      <div class="rco">
+        <div class="rn">Tom W.</div><div class="rr">Amateur Cyclist</div>
+        <div class="rss"><svg viewBox="0 0 24 24"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg><svg viewBox="0 0 24 24"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg><svg viewBox="0 0 24 24"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg><svg viewBox="0 0 24 24"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg><svg viewBox="0 0 24 24"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg></div>
+        <p class="rtxt">"Class scheduling and live coaching combined is next level. Best investment I have made all year."</p>
+      </div>
+      <div class="qi"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M14 21v-7.4c0-5.7 3.7-9.6 9-10.6l1 2.2c-2.4.9-4 3.6-4 5.8h4V21h-10zm-14 0v-7.4C0 7.9 3.7 4 9 3l1 2.2c-2.4.9-4 3.6-4 5.8h4V21H0z"/></svg></div>
+    </div>
+    <div class="rc rev d3">
+      <img class="rav" src="https://images.unsplash.com/photo-1487412720507-e7ab37603c6f?w=80&q=70" alt="Clara"/>
+      <div class="rco">
+        <div class="rn">Clara J.</div><div class="rr">Post-Natal Fitness</div>
+        <div class="rss"><svg viewBox="0 0 24 24"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg><svg viewBox="0 0 24 24"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg><svg viewBox="0 0 24 24"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg><svg viewBox="0 0 24 24"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg><svg viewBox="0 0 24 24"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg></div>
+        <p class="rtxt">"Safe, effective, and empowering. NEXFIT gave me confidence to rebuild stronger after childbirth. Incredible platform."</p>
+      </div>
+      <div class="qi"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M14 21v-7.4c0-5.7 3.7-9.6 9-10.6l1 2.2c-2.4.9-4 3.6-4 5.8h4V21h-10zm-14 0v-7.4C0 7.9 3.7 4 9 3l1 2.2c-2.4.9-4 3.6-4 5.8h4V21H0z"/></svg></div>
+    </div>
+  </div>
+</section>
+
+<!-- ══ FOOTER CTA ══ -->
+<section class="fct">
+  <h2 class="rev">Ready to <span style="background:linear-gradient(90deg,var(--cyan),var(--violet));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text">Transform?</span></h2>
+  <p class="rev d1">Join 50,000+ members and start your elite fitness journey today. No commitment required.</p>
+  <a href="signup.html" class="bjoin rev d2">Get Started — It's Free &nbsp;→</a>
+</section>
+
+</div>
+<script>
+/* STARFIELD */
+(function(){const c=document.getElementById('sf'),x=c.getContext('2d');let s=[],W,H;function r(){W=c.width=innerWidth;H=c.height=innerHeight}function mk(n){s=[];for(let i=0;i<n;i++)s.push({x:Math.random()*W,y:Math.random()*H,r:Math.random()*1.4+.2,a:Math.random(),sp:Math.random()*.012+.003,ph:Math.random()*Math.PI*2,col:Math.random()>.85?(Math.random()>.5?'#00D4FF':'#a78bff'):'#fff'})}let t=0;function d(){x.clearRect(0,0,W,H);t+=.008;s.forEach(p=>{const a=p.a*(.5+.5*Math.sin(t*p.sp*60+p.ph));x.save();x.globalAlpha=a;x.beginPath();x.arc(p.x,p.y,p.r,0,Math.PI*2);x.fillStyle=p.col;x.shadowColor=p.col;x.shadowBlur=p.r>1?6:2;x.fill();x.restore()});requestAnimationFrame(d)}addEventListener('resize',()=>{r();mk(280)},{passive:true});r();mk(280);d()})();
+
+/* CURSOR */
+(function(){const d=document.getElementById('cursor'),rg=document.getElementById('cursor-ring');let mx=0,my=0,rx=0,ry=0;addEventListener('mousemove',e=>{mx=e.clientX;my=e.clientY;d.style.transform=`translate(${mx-6}px,${my-6}px)`});(function tr(){rx+=(mx-rx)*.12;ry+=(my-ry)*.12;rg.style.transform=`translate(${rx-18}px,${ry-18}px)`;requestAnimationFrame(tr)})();document.querySelectorAll('a,button,.sc,.svc,.stc,.rc,.plo,.wpt').forEach(el=>{el.addEventListener('mouseenter',()=>document.body.classList.add('hov'));el.addEventListener('mouseleave',()=>document.body.classList.remove('hov'))})})();
+
+/* NAV SCROLL */
+(function(){const n=document.getElementById('nav');addEventListener('scroll',()=>n.classList.toggle('sc',scrollY>40),{passive:true})})();
+
+/* HAMBURGER */
+(function(){const b=document.getElementById('ham'),m=document.getElementById('mm');let o=false;b.addEventListener('click',()=>{o=!o;b.classList.toggle('open',o);if(o){m.style.display='flex';setTimeout(()=>m.classList.add('open'),10)}else{m.classList.remove('open');setTimeout(()=>m.style.display='none',400)}});m.querySelectorAll('a').forEach(a=>a.addEventListener('click',()=>{o=false;b.classList.remove('open');m.classList.remove('open');setTimeout(()=>m.style.display='none',400)}))})();
+
+/* HERO SLIDER */
+(function(){const slides=document.querySelectorAll('.slide'),dots=document.querySelectorAll('.sdot');const tl=[{l1:'Forge Your',l2:'Elite Physique',sub:'Advanced workout intelligence and AI-powered coaching — engineered for athletes who demand more.'},{l1:'Fuel Your',l2:'True Potential',sub:'Precision nutrition, real-time analytics, and expert guidance to unlock your peak performance.'},{l1:'Rise Above',l2:'Every Limit',sub:'Track, train, and transform with the most advanced fitness platform built for champions.'}];let cur=0,tmr;const l1=document.getElementById('hl1'),l2=document.getElementById('hl2'),sub=document.getElementById('hsub'),pb=document.getElementById('spb');function go(i){slides[cur].classList.remove('active');dots[cur].classList.remove('active');cur=i;slides[cur].classList.add('active');dots[cur].classList.add('active');l1.style.opacity=l2.style.opacity=sub.style.opacity=0;setTimeout(()=>{l1.textContent=tl[cur].l1;l2.textContent=tl[cur].l2;sub.textContent=tl[cur].sub;l1.style.transition=l2.style.transition=sub.style.transition='opacity .6s';l1.style.opacity=l2.style.opacity=sub.style.opacity=1},300);pb.style.animation='none';pb.offsetHeight;pb.style.animation=''}function nx(){go((cur+1)%slides.length)}tmr=setInterval(nx,4000);dots.forEach((d,i)=>d.addEventListener('click',()=>{clearInterval(tmr);go(i);tmr=setInterval(nx,4000)}))})();
+
+/* SCROLL REVEAL */
+(function(){const els=document.querySelectorAll('.rev');const ob=new IntersectionObserver(es=>{es.forEach(e=>{if(e.isIntersecting)e.target.classList.add('vis')})},{threshold:.12});els.forEach(el=>ob.observe(el))})();
+
+/* ACTIVE NAV */
+(function(){const ls=document.querySelectorAll('.nlinks a');const scs=document.querySelectorAll('section[id]');const ob=new IntersectionObserver(es=>{es.forEach(e=>{if(e.isIntersecting)ls.forEach(l=>l.classList.toggle('active',l.getAttribute('href')==='#'+e.target.id))})},{threshold:.35});scs.forEach(s=>ob.observe(s))})();
+
+/* PARALLAX ORBS */
+(function(){const orbs=document.querySelectorAll('.orb');addEventListener('mousemove',e=>{const dx=(e.clientX-innerWidth/2)/innerWidth,dy=(e.clientY-innerHeight/2)/innerHeight;orbs.forEach((o,i)=>{const dep=(i+1)*22;o.style.transform=`translate(${dx*dep}px,${dy*dep}px)`})},{passive:true})})();
+</script>
+
+<!-- ══════════════════════════════════════
+     FOOTER
+══════════════════════════════════════ -->
+<style>
+/* ── FOOTER ── */
+footer{position:relative;z-index:1;background:rgba(0,0,0,.35);border-top:1px solid rgba(0,212,255,.12);backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px)}
+
+/* Top wave divider */
+.ft-wave{width:100%;overflow:hidden;line-height:0;margin-bottom:-2px}
+.ft-wave svg{display:block;width:100%;height:60px}
+
+/* Newsletter bar */
+.ft-nl{background:linear-gradient(135deg,rgba(0,212,255,.07),rgba(123,47,255,.07));border-bottom:1px solid rgba(0,212,255,.1);padding:2.2rem 2rem}
+.ft-nl-inner{max-width:1200px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:2rem;flex-wrap:wrap}
+.ft-nl-text h3{font-family:var(--font-d);font-size:.95rem;font-weight:700;letter-spacing:.08em;color:var(--text-primary);margin-bottom:.25rem}
+.ft-nl-text p{font-size:.85rem;color:var(--text-muted)}
+.ft-nl-form{display:flex;gap:.6rem;flex-wrap:wrap;flex:1;justify-content:flex-end;max-width:460px}
+.ft-nl-form input{flex:1;min-width:200px;background:rgba(255,255,255,.05);border:1px solid rgba(0,212,255,.22);border-radius:10px;padding:.6rem 1rem;font-family:var(--font-b);font-size:.88rem;color:var(--text-primary);outline:none;transition:border-color .25s,box-shadow .25s}
+.ft-nl-form input::placeholder{color:var(--text-muted)}
+.ft-nl-form input:focus{border-color:var(--cyan);box-shadow:0 0 12px var(--cyan-glow)}
+.ft-nl-form button{background:linear-gradient(135deg,var(--cyan),var(--violet));border:none;border-radius:10px;padding:.6rem 1.4rem;font-family:var(--font-b);font-size:.85rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#fff;cursor:none;transition:transform .2s,box-shadow .25s;white-space:nowrap}
+.ft-nl-form button:hover{transform:translateY(-2px);box-shadow:0 4px 20px rgba(0,212,255,.3)}
+
+/* Main footer grid */
+.ft-main{max-width:1200px;margin:0 auto;padding:3.5rem 2rem 2.5rem;display:grid;grid-template-columns:1.6fr 1fr 1fr 1fr;gap:3rem}
+
+/* Brand column */
+.ft-brand .ft-logo{display:flex;align-items:center;gap:.7rem;margin-bottom:1.2rem;text-decoration:none}
+.ft-brand .fli{width:40px;height:40px;background:linear-gradient(135deg,var(--cyan),var(--violet));border-radius:10px;display:flex;align-items:center;justify-content:center;font-family:var(--font-d);font-weight:900;font-size:1rem;color:#fff;box-shadow:0 0 16px var(--cyan-glow);flex-shrink:0}
+.ft-brand .flt{font-family:var(--font-d);font-size:1.2rem;font-weight:700;letter-spacing:.12em;background:linear-gradient(90deg,var(--cyan),#a78bff);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.ft-brand .fls{font-size:.58rem;letter-spacing:.25em;color:var(--text-muted);display:block;text-transform:uppercase}
+.ft-brand p{font-size:.88rem;color:var(--text-muted);line-height:1.7;margin-bottom:1.5rem;max-width:280px}
+/* Social icons */
+.ft-socials{display:flex;gap:.7rem}
+.ft-soc{width:36px;height:36px;border-radius:10px;background:rgba(255,255,255,.04);border:1px solid rgba(0,212,255,.14);display:flex;align-items:center;justify-content:center;text-decoration:none;transition:background .25s,border-color .25s,transform .25s,box-shadow .25s}
+.ft-soc svg{width:16px;height:16px;color:var(--text-muted);transition:color .25s}
+.ft-soc:hover{background:rgba(0,212,255,.1);border-color:var(--cyan);transform:translateY(-3px);box-shadow:0 6px 20px var(--cyan-glow)}
+.ft-soc:hover svg{color:var(--cyan)}
+
+/* Column cards */
+.ft-col{}
+.ft-col-head{display:flex;align-items:center;gap:.6rem;margin-bottom:1.4rem;padding-bottom:.8rem;border-bottom:1px solid rgba(0,212,255,.1)}
+.ft-col-icon{width:32px;height:32px;border-radius:9px;background:linear-gradient(135deg,rgba(0,212,255,.15),rgba(123,47,255,.15));border:1px solid rgba(0,212,255,.2);display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.ft-col-icon svg{width:15px;height:15px;color:var(--cyan)}
+.ft-col-title{font-family:var(--font-d);font-size:.72rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--text-primary)}
+.ft-links{list-style:none;display:flex;flex-direction:column;gap:.1rem}
+.ft-links li a{display:flex;align-items:center;gap:.55rem;font-size:.87rem;color:var(--text-muted);text-decoration:none;padding:.45rem .5rem;border-radius:8px;transition:color .22s,background .22s,padding-left .22s;position:relative}
+.ft-links li a::before{content:'';width:3px;height:3px;border-radius:50%;background:var(--cyan);opacity:0;transition:opacity .22s;flex-shrink:0}
+.ft-links li a:hover{color:var(--cyan);background:rgba(0,212,255,.05);padding-left:.8rem}
+.ft-links li a:hover::before{opacity:1}
+.ft-links li a svg{width:13px;height:13px;flex-shrink:0;opacity:.5;transition:opacity .22s}
+.ft-links li a:hover svg{opacity:1}
+/* Badge on links */
+.ft-badge{font-size:.58rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;background:linear-gradient(135deg,var(--cyan),var(--violet));color:#0A0F2C;padding:.15rem .45rem;border-radius:4px;margin-left:.3rem}
+
+/* Bottom bar */
+.ft-bottom{border-top:1px solid rgba(0,212,255,.09);padding:1.4rem 2rem}
+.ft-bottom-inner{max-width:1200px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:1rem}
+.ft-copy{font-size:.8rem;color:var(--text-muted)}
+.ft-copy span{color:var(--cyan)}
+.ft-bottom-links{display:flex;gap:1.5rem}
+.ft-bottom-links a{font-size:.78rem;color:var(--text-muted);text-decoration:none;transition:color .22s}
+.ft-bottom-links a:hover{color:var(--cyan)}
+.ft-legal{font-size:.72rem;color:rgba(232,244,255,.25);text-align:center;padding:.5rem 2rem 1rem;max-width:1200px;margin:0 auto}
+
+/* Responsive footer */
+@media(max-width:900px){.ft-main{grid-template-columns:1fr 1fr;gap:2.5rem}.ft-brand{grid-column:1/-1}}
+@media(max-width:560px){.ft-main{grid-template-columns:1fr}.ft-brand{grid-column:1}.ft-nl-inner{flex-direction:column;align-items:flex-start}.ft-nl-form{max-width:100%;width:100%;justify-content:flex-start}.ft-bottom-inner{flex-direction:column;align-items:center;text-align:center}.ft-bottom-links{flex-wrap:wrap;justify-content:center}}
+</style>
+
+<footer>
+  <!-- Wave divider -->
+  <div class="ft-wave">
+    <svg viewBox="0 0 1440 60" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+      <path d="M0,30 C240,60 480,0 720,30 C960,60 1200,0 1440,30 L1440,60 L0,60 Z" fill="rgba(0,0,0,0.35)"/>
+      <path d="M0,40 C360,10 720,55 1080,25 C1260,10 1380,45 1440,40 L1440,60 L0,60 Z" fill="rgba(0,212,255,0.03)"/>
+    </svg>
+  </div>
+
+  <!-- Newsletter -->
+  <div class="ft-nl">
+    <div class="ft-nl-inner">
+      <div class="ft-nl-text">
+        <h3>Stay in the Loop</h3>
+        <p>Weekly fitness insights, exclusive offers, and training tips delivered to your inbox.</p>
+      </div>
+      <div class="ft-nl-form">
+        <input type="email" placeholder="Enter your email address" id="nlEmail" />
+        <button onclick="handleNL()">Subscribe</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main columns -->
+  <div class="ft-main">
+
+    <!-- Brand -->
+    <div class="ft-brand">
+      <a href="#home" class="ft-logo">
+        <div class="fli">NX</div>
+        <div><span class="flt">NEXFIT</span><span class="fls">Elite Fitness Platform</span></div>
+      </a>
+      <p>NEXFIT is a next-generation fitness ecosystem built for serious athletes and wellness enthusiasts. We unite intelligent training, expert nutrition, and community to power your transformation.</p>
+      <div class="ft-socials">
+        <a href="#" class="ft-soc" title="Instagram">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="2" width="20" height="20" rx="5"/><circle cx="12" cy="12" r="5"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none"/></svg>
+        </a>
+        <a href="#" class="ft-soc" title="Twitter / X">
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>
+        </a>
+        <a href="#" class="ft-soc" title="YouTube">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22.54 6.42a2.78 2.78 0 00-1.95-1.97C18.88 4 12 4 12 4s-6.88 0-8.59.45A2.78 2.78 0 001.46 6.42 29 29 0 001 12a29 29 0 00.46 5.58 2.78 2.78 0 001.95 1.97C5.12 20 12 20 12 20s6.88 0 8.59-.45a2.78 2.78 0 001.95-1.97A29 29 0 0023 12a29 29 0 00-.46-5.58z"/><polygon points="9.75 15.02 15.5 12 9.75 8.98 9.75 15.02" fill="currentColor" stroke="none"/></svg>
+        </a>
+        <a href="#" class="ft-soc" title="LinkedIn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 8a6 6 0 016 6v7h-4v-7a2 2 0 00-2-2 2 2 0 00-2 2v7h-4v-7a6 6 0 016-6z"/><rect x="2" y="9" width="4" height="12"/><circle cx="4" cy="4" r="2"/></svg>
+        </a>
+        <a href="#" class="ft-soc" title="TikTok">
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M19.59 6.69a4.83 4.83 0 01-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 01-2.88 2.5 2.89 2.89 0 01-2.89-2.89 2.89 2.89 0 012.89-2.89c.28 0 .54.04.79.1V9.01a6.32 6.32 0 00-.79-.05 6.34 6.34 0 00-6.34 6.34 6.34 6.34 0 006.34 6.34 6.34 6.34 0 006.33-6.34V9.05a8.24 8.24 0 004.84 1.55V7.17a4.85 4.85 0 01-1.07-.48z"/></svg>
+        </a>
+      </div>
+    </div>
+
+    <!-- About Us -->
+    <div class="ft-col">
+      <div class="ft-col-head">
+        <div class="ft-col-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 8v4m0 4h.01"/></svg>
+        </div>
+        <span class="ft-col-title">About Us</span>
+      </div>
+      <ul class="ft-links">
+        <li>
+          <a href="about.html">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/></svg>
+            Company Background
+          </a>
+        </li>
+        <li>
+          <a href="careers.html">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 00-2-2h-4a2 2 0 00-2 2v2"/></svg>
+            Careers
+            <span class="ft-badge">Hiring</span>
+          </a>
+        </li>
+        <li>
+          <a href="press.html">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 22h16a2 2 0 002-2V4a2 2 0 00-2-2H8a2 2 0 00-2 2v16a2 2 0 01-2 2zm0 0a2 2 0 01-2-2v-9c0-1.1.9-2 2-2h2"/><path d="M18 14h-8M15 18h-5M10 6h8v4h-8z"/></svg>
+            Press &amp; Media
+          </a>
+        </li>
+        <li>
+          <a href="partners.html">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75"/></svg>
+            Trade &amp; Sponsorship
+          </a>
+        </li>
+      </ul>
+    </div>
+
+    <!-- Policy -->
+    <div class="ft-col">
+      <div class="ft-col-head">
+        <div class="ft-col-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+        </div>
+        <span class="ft-col-title">Policies</span>
+      </div>
+      <ul class="ft-links">
+        <li>
+          <a href="terms.html">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
+            Terms &amp; Conditions
+          </a>
+        </li>
+        <li>
+          <a href="privacy.html">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg>
+            Privacy Policy
+          </a>
+        </li>
+        <li>
+          <a href="cookies.html">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 8v4m0 4h.01"/></svg>
+            Cookie Policy
+          </a>
+        </li>
+        <li>
+          <a href="refund.html">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 10h10a8 8 0 018 8v2M3 10l6 6M3 10l6-6"/></svg>
+            Refund Policy
+          </a>
+        </li>
+        <li>
+          <a href="accessibility.html">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="4" r="2"/><path d="M6 8h12M9 21V12M15 21v-9M9 12l-3 2M15 12l3 2"/></svg>
+            Accessibility
+          </a>
+        </li>
+      </ul>
+    </div>
+
+    <!-- Customer Service -->
+    <div class="ft-col">
+      <div class="ft-col-head">
+        <div class="ft-col-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg>
+        </div>
+        <span class="ft-col-title">Support</span>
+      </div>
+      <ul class="ft-links">
+        <li>
+          <a href="faq.html">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 015.83 1c0 2-3 3-3 3M12 17h.01"/></svg>
+            FAQs
+          </a>
+        </li>
+        <li>
+          <a href="feedback.html">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+            Website Feedback
+          </a>
+        </li>
+        <li>
+          <a href="contact.html">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 01-2.18 2 19.79 19.79 0 01-8.63-3.07 19.5 19.5 0 01-6-6A19.79 19.79 0 012.12 4.18 2 2 0 014.11 2h3a2 2 0 012 1.72c.127.96.361 1.903.7 2.81a2 2 0 01-.45 2.11L8.09 9.91a16 16 0 006 6l1.27-1.27a2 2 0 012.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0122 16.92z"/></svg>
+            Contact Us
+          </a>
+        </li>
+        <li>
+          <a href="blog.html">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 3h6a4 4 0 014 4v14a3 3 0 00-3-3H2z"/><path d="M22 3h-6a4 4 0 00-4 4v14a3 3 0 013-3h7z"/></svg>
+            Blogs
+            <span class="ft-badge">New</span>
+          </a>
+        </li>
+        <li>
+          <a href="subscription.html">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+            Subscription Enquiry
+          </a>
+        </li>
+      </ul>
+    </div>
+
+  </div><!-- /.ft-main -->
+
+  <!-- Bottom bar -->
+  <div class="ft-bottom">
+    <div class="ft-bottom-inner">
+      <p class="ft-copy">&copy; 2025 <span>NEXFIT</span>. All rights reserved. Engineered for champions.</p>
+      <div class="ft-bottom-links">
+        <a href="sitemap.html">Sitemap</a>
+        <a href="terms.html">Terms</a>
+        <a href="privacy.html">Privacy</a>
+        <a href="cookies.html">Cookies</a>
+      </div>
+    </div>
+  </div>
+  <p class="ft-legal">NEXFIT is not a medical service. Always consult a qualified healthcare professional before beginning any fitness or nutrition programme. Results may vary based on individual effort and commitment.</p>
+</footer>
+
+<script>
+function handleNL(){
+  const inp=document.getElementById('nlEmail');
+  if(!inp.value||!inp.value.includes('@')){inp.style.borderColor='#ff5050';inp.style.boxShadow='0 0 12px rgba(255,80,80,.3)';setTimeout(()=>{inp.style.borderColor='';inp.style.boxShadow=''},1500);return}
+  const btn=inp.nextElementSibling;
+  btn.textContent='✓ Subscribed!';
+  btn.style.background='linear-gradient(135deg,#00c44f,#00a8d4)';
+  inp.value='';
+  setTimeout(()=>{btn.textContent='Subscribe';btn.style.background=''},3000);
+}
+document.getElementById('nlEmail').addEventListener('keydown',e=>{if(e.key==='Enter')handleNL()});
+// Extend cursor hover to footer links
+document.querySelectorAll('.ft-soc,.ft-links a,.ft-nl-form button,.ft-bottom-links a,.ft-logo').forEach(el=>{
+  el.addEventListener('mouseenter',()=>document.body.classList.add('hov'));
+  el.addEventListener('mouseleave',()=>document.body.classList.remove('hov'));
+});
+</script>
+</body>
+</html>

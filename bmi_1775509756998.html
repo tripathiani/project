@@ -1,0 +1,827 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NEXFIT — BMI Calculator</title>
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;700;900&family=Rajdhani:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --navy:#0A0F2C; --cyan:#00D4FF; --violet:#7B2FFF;
+      --cyan-glow:rgba(0,212,255,.25); --violet-glow:rgba(123,47,255,.3);
+      --text-primary:#E8F4FF; --text-muted:rgba(232,244,255,.55);
+      --font-d:'Orbitron',monospace; --font-b:'Rajdhani',sans-serif;
+      --green:#00FF88; --orange:#FF6B35; --gold:#FFD700; --red:#FF4757;
+    }
+    *,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+    html{scroll-behavior:smooth}
+    body{font-family:var(--font-b);background:var(--navy);color:var(--text-primary);overflow-x:hidden;cursor:none;min-height:100vh}
+
+    /* CURSOR */
+    #cursor{width:12px;height:12px;background:var(--cyan);border-radius:50%;position:fixed;top:0;left:0;pointer-events:none;z-index:9999;box-shadow:0 0 12px var(--cyan),0 0 24px var(--cyan);transition:transform .12s,background .2s}
+    #cursor-ring{width:36px;height:36px;border:1.5px solid rgba(0,212,255,.5);border-radius:50%;position:fixed;top:0;left:0;pointer-events:none;z-index:9998;transition:transform .18s ease}
+    body.hov #cursor{transform:scale(1.8);background:var(--violet);box-shadow:0 0 16px var(--violet)}
+    body.hov #cursor-ring{width:52px;height:52px;border-color:rgba(123,47,255,.7);margin:-8px 0 0 -8px}
+    canvas#sf{position:fixed;inset:0;z-index:0}
+    #app{position:relative;z-index:1}
+    ::-webkit-scrollbar{width:5px}::-webkit-scrollbar-track{background:var(--navy)}::-webkit-scrollbar-thumb{background:linear-gradient(var(--cyan),var(--violet));border-radius:4px}
+
+    /* NAV */
+    nav{position:fixed;top:0;left:0;right:0;z-index:1000;padding:0 2rem;height:70px;display:flex;align-items:center;justify-content:space-between;background:rgba(10,15,44,.55);backdrop-filter:blur(20px);border-bottom:1px solid rgba(0,212,255,.12);box-shadow:0 4px 32px rgba(0,0,0,.4);transition:background .3s}
+    nav.sc{background:rgba(8,12,35,.92)}
+    .nl{display:flex;align-items:center;gap:.6rem;text-decoration:none;flex-shrink:0}
+    .li{width:38px;height:38px;background:linear-gradient(135deg,var(--cyan),var(--violet));border-radius:10px;display:flex;align-items:center;justify-content:center;font-family:var(--font-d);font-weight:900;font-size:1rem;color:#fff;box-shadow:0 0 16px var(--cyan-glow)}
+    .lt{font-family:var(--font-d);font-size:1.3rem;font-weight:700;letter-spacing:.12em;background:linear-gradient(90deg,var(--cyan),#a78bff);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+    .ls{font-size:.6rem;letter-spacing:.25em;color:var(--text-muted);display:block;text-transform:uppercase}
+    .nlinks{display:flex;align-items:center;gap:.2rem;list-style:none}
+    .nlinks a{font-family:var(--font-b);font-size:.78rem;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--text-muted);text-decoration:none;padding:.42rem .65rem;border-radius:8px;transition:color .25s,background .25s;white-space:nowrap;display:flex;align-items:center;gap:.32rem}
+    .nlinks a svg{width:13px;height:13px}
+    .nlinks a:hover,.nlinks a.active{color:var(--cyan);background:rgba(0,212,255,.06)}
+    .ncta{display:flex;align-items:center;gap:.6rem;flex-shrink:0}
+    .btn-out{font-family:var(--font-b);font-size:.8rem;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--cyan);background:transparent;border:1px solid rgba(0,212,255,.35);padding:.45rem 1.1rem;border-radius:8px;cursor:none;text-decoration:none;transition:all .25s;white-space:nowrap}
+    .btn-out:hover{background:rgba(0,212,255,.1);border-color:var(--cyan);box-shadow:0 0 16px var(--cyan-glow)}
+    .btn-fill{font-family:var(--font-b);font-size:.8rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#fff;background:linear-gradient(135deg,var(--cyan),var(--violet));border:none;padding:.5rem 1.2rem;border-radius:8px;cursor:none;text-decoration:none;transition:transform .2s,box-shadow .25s;box-shadow:0 0 20px rgba(0,212,255,.2);white-space:nowrap}
+    .btn-fill:hover{transform:translateY(-2px);box-shadow:0 4px 24px rgba(0,212,255,.35)}
+    .ham{display:none;flex-direction:column;gap:5px;cursor:none;padding:6px;border:none;background:transparent}
+    .ham span{display:block;width:24px;height:2px;background:var(--cyan);border-radius:2px;transition:transform .3s,opacity .3s}
+    .ham.open span:nth-child(1){transform:translateY(7px) rotate(45deg)}
+    .ham.open span:nth-child(2){opacity:0}
+    .ham.open span:nth-child(3){transform:translateY(-7px) rotate(-45deg)}
+    .mm{display:none;position:fixed;top:70px;left:0;right:0;background:rgba(8,12,35,.97);backdrop-filter:blur(24px);border-bottom:1px solid rgba(0,212,255,.15);z-index:999;padding:1rem 0 1.5rem;flex-direction:column;transform:translateY(-110%);transition:transform .4s cubic-bezier(.4,0,.2,1)}
+    .mm.open{transform:translateY(0);display:flex}
+    .mm a{font-family:var(--font-b);font-size:.95rem;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--text-muted);text-decoration:none;padding:.8rem 2rem;border-left:2px solid transparent;transition:color .2s,border-color .2s,background .2s;display:flex;align-items:center;gap:.7rem}
+    .mm a:hover{color:var(--cyan);border-left-color:var(--cyan);background:rgba(0,212,255,.05)}
+    .mm svg{width:16px;height:16px}
+    .mm .mc{display:flex;gap:.8rem;padding:1rem 2rem 0;border-top:1px solid rgba(0,212,255,.1);margin-top:.5rem}
+    .mm .mc a{padding:.5rem 1rem;border-left:none;flex:1;justify-content:center}
+    @media(max-width:900px){.nlinks,.ncta{display:none}.ham{display:flex}}
+
+    /* PAGE HERO */
+    .page-hero{padding:110px 2rem 50px;text-align:center;position:relative;overflow:hidden}
+    .page-hero::before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse at 50% 0%,rgba(0,212,255,.12) 0%,transparent 65%)}
+    .orb{position:absolute;border-radius:50%;filter:blur(90px);pointer-events:none;animation:float 10s ease-in-out infinite}
+    @keyframes float{0%,100%{transform:translate(0,0)}33%{transform:translate(25px,-18px)}66%{transform:translate(-18px,14px)}}
+    .ph-badge{display:inline-flex;align-items:center;gap:.5rem;background:rgba(0,212,255,.08);border:1px solid rgba(0,212,255,.22);border-radius:100px;padding:.35rem 1rem;font-size:.72rem;font-weight:600;letter-spacing:.15em;text-transform:uppercase;color:var(--cyan);margin-bottom:1.4rem}
+    .ph-badge .dot{width:6px;height:6px;background:var(--cyan);border-radius:50%;animation:pulse 2s infinite}
+    @keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.5;transform:scale(.8)}}
+    .ph-title{font-family:var(--font-d);font-size:clamp(1.9rem,5vw,3.4rem);font-weight:900;line-height:1.1;margin-bottom:.9rem}
+    .ph-title .g{background:linear-gradient(90deg,var(--cyan),var(--violet));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+    .ph-sub{font-size:1.05rem;color:var(--text-muted);max-width:520px;margin:0 auto;line-height:1.75}
+
+    /* MAIN LAYOUT */
+    .bmi-layout{max-width:1100px;margin:0 auto;padding:2.5rem 2rem 6rem;display:grid;grid-template-columns:1fr 1fr;gap:2.5rem;align-items:start}
+    @media(max-width:820px){.bmi-layout{grid-template-columns:1fr;gap:2rem}}
+
+    /* CALCULATOR CARD */
+    .calc-card{background:rgba(255,255,255,.035);border:1px solid rgba(0,212,255,.13);border-radius:26px;overflow:hidden;backdrop-filter:blur(10px)}
+    .calc-header{padding:1.6rem 1.8rem 1.2rem;border-bottom:1px solid rgba(0,212,255,.08);display:flex;align-items:center;gap:.9rem;background:rgba(0,212,255,.03)}
+    .calc-header-icon{width:42px;height:42px;background:linear-gradient(135deg,rgba(0,212,255,.18),rgba(123,47,255,.18));border:1px solid rgba(0,212,255,.25);border-radius:12px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+    .calc-header-icon svg{width:20px;height:20px;color:var(--cyan)}
+    .calc-header h2{font-family:var(--font-d);font-size:.88rem;font-weight:700;letter-spacing:.08em}
+    .calc-header p{font-size:.8rem;color:var(--text-muted);margin-top:.12rem}
+    .calc-body{padding:1.8rem}
+
+    /* GENDER SELECTOR */
+    .field-label{font-family:var(--font-d);font-size:.62rem;font-weight:700;letter-spacing:.18em;text-transform:uppercase;color:var(--cyan);margin-bottom:.75rem;display:flex;align-items:center;gap:.4rem}
+    .field-label svg{width:13px;height:13px}
+    .gender-grid{display:grid;grid-template-columns:1fr 1fr;gap:.9rem;margin-bottom:1.6rem}
+    .gender-btn{border:1.5px solid rgba(0,212,255,.15);border-radius:14px;padding:1.1rem .8rem;background:rgba(255,255,255,.03);cursor:none;transition:all .3s;display:flex;flex-direction:column;align-items:center;gap:.6rem;position:relative;overflow:hidden}
+    .gender-btn::before{content:'';position:absolute;inset:0;opacity:0;transition:opacity .3s;border-radius:14px}
+    .gender-btn.male-btn::before{background:linear-gradient(135deg,rgba(0,212,255,.1),rgba(123,47,255,.08))}
+    .gender-btn.female-btn::before{background:linear-gradient(135deg,rgba(255,107,200,.1),rgba(123,47,255,.08))}
+    .gender-btn:hover{transform:translateY(-3px)}
+    .gender-btn.male-btn:hover{border-color:rgba(0,212,255,.4);box-shadow:0 8px 24px rgba(0,212,255,.1)}
+    .gender-btn.female-btn:hover{border-color:rgba(255,107,200,.4);box-shadow:0 8px 24px rgba(255,107,200,.1)}
+    .gender-btn.active-male{border-color:var(--cyan);background:rgba(0,212,255,.08);box-shadow:0 0 20px rgba(0,212,255,.15)}
+    .gender-btn.active-male::before{opacity:1}
+    .gender-btn.active-female{border-color:#ff6bc8;background:rgba(255,107,200,.07);box-shadow:0 0 20px rgba(255,107,200,.15)}
+    .gender-btn.active-female::before{opacity:1}
+    .gender-emoji{font-size:2rem;position:relative;z-index:1}
+    .gender-label{font-family:var(--font-d);font-size:.72rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;position:relative;z-index:1;transition:color .3s}
+    .gender-btn.active-male .gender-label{color:var(--cyan)}
+    .gender-btn.active-female .gender-label{color:#ff6bc8}
+    .gender-check{position:absolute;top:.6rem;right:.6rem;width:18px;height:18px;border-radius:50%;display:flex;align-items:center;justify-content:center;opacity:0;transition:opacity .3s;z-index:1}
+    .gender-btn.active-male .gender-check,.gender-btn.active-female .gender-check{opacity:1}
+    .active-male .gender-check{background:var(--cyan)}
+    .active-female .gender-check{background:#ff6bc8}
+    .gender-check svg{width:10px;height:10px;color:#0A0F2C}
+
+    /* FIELD GROUP */
+    .field-group{margin-bottom:1.5rem}
+    .field-row{display:grid;grid-template-columns:1fr 1fr;gap:.9rem}
+    .field-item{position:relative}
+    .field-input-wrap{position:relative;display:flex;align-items:center}
+    .field-input{width:100%;background:rgba(255,255,255,.05);border:1.5px solid rgba(0,212,255,.15);border-radius:12px;padding:.85rem 3.2rem .85rem 1rem;font-family:var(--font-b);font-size:1.05rem;font-weight:600;color:var(--text-primary);outline:none;transition:border-color .25s,box-shadow .25s;-moz-appearance:textfield}
+    .field-input::-webkit-outer-spin-button,.field-input::-webkit-inner-spin-button{-webkit-appearance:none}
+    .field-input::placeholder{color:rgba(232,244,255,.25);font-weight:400;font-size:.9rem}
+    .field-input:focus{border-color:var(--cyan);box-shadow:0 0 0 3px rgba(0,212,255,.1)}
+    .field-input.has-val{border-color:rgba(0,212,255,.35)}
+    .field-unit{position:absolute;right:1rem;font-family:var(--font-d);font-size:.65rem;font-weight:700;letter-spacing:.1em;color:var(--text-muted);pointer-events:none}
+    .field-hint{font-size:.76rem;color:var(--text-muted);margin-top:.4rem;padding-left:.2rem}
+
+    /* AGE SOURCE BADGE */
+    .age-source{display:flex;align-items:center;gap:.4rem;background:rgba(0,255,136,.07);border:1px solid rgba(0,255,136,.18);border-radius:8px;padding:.35rem .7rem;margin-top:.4rem;font-size:.74rem;color:var(--green)}
+    .age-source svg{width:12px;height:12px;flex-shrink:0}
+
+    /* UNIT TOGGLE */
+    .unit-toggle{display:flex;background:rgba(255,255,255,.04);border:1px solid rgba(0,212,255,.14);border-radius:10px;padding:.25rem;margin-bottom:1.5rem;gap:.3rem}
+    .unit-tab{flex:1;padding:.42rem .5rem;border-radius:7px;font-family:var(--font-d);font-size:.6rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--text-muted);border:none;background:transparent;cursor:none;transition:all .25s;text-align:center}
+    .unit-tab.active{background:linear-gradient(135deg,rgba(0,212,255,.2),rgba(123,47,255,.15));color:var(--cyan);border:1px solid rgba(0,212,255,.25)}
+
+    /* CALCULATE BUTTON */
+    .calc-btn{width:100%;padding:1.05rem;border-radius:14px;font-family:var(--font-d);font-size:.88rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;border:none;cursor:none;background:linear-gradient(135deg,var(--cyan),var(--violet));color:#fff;box-shadow:0 0 28px rgba(0,212,255,.2);transition:transform .25s,box-shadow .3s;position:relative;overflow:hidden;margin-top:.4rem}
+    .calc-btn::before{content:'';position:absolute;inset:0;background:linear-gradient(135deg,var(--violet),var(--cyan));opacity:0;transition:opacity .35s}
+    .calc-btn:hover{transform:translateY(-3px);box-shadow:0 8px 32px rgba(0,212,255,.38)}
+    .calc-btn:hover::before{opacity:1}
+    .calc-btn span{position:relative;z-index:1;display:flex;align-items:center;justify-content:center;gap:.6rem}
+    .calc-btn svg{width:18px;height:18px}
+    .reset-btn{width:100%;padding:.7rem;border-radius:10px;font-family:var(--font-b);font-size:.85rem;font-weight:600;letter-spacing:.06em;text-transform:uppercase;border:1px solid rgba(0,212,255,.18);background:transparent;color:var(--text-muted);cursor:none;transition:all .25s;margin-top:.7rem}
+    .reset-btn:hover{border-color:rgba(0,212,255,.35);color:var(--cyan);background:rgba(0,212,255,.05)}
+
+    /* RESULT PANEL */
+    .result-panel{display:flex;flex-direction:column;gap:1.6rem}
+
+    /* BMI SCORE CARD */
+    .score-card{background:rgba(255,255,255,.035);border:1px solid rgba(0,212,255,.13);border-radius:26px;padding:2rem;position:relative;overflow:hidden;transition:border-color .5s,box-shadow .5s;min-height:200px;display:flex;flex-direction:column;align-items:center;justify-content:center}
+    .score-card.has-result{animation:cardReveal .6s ease both}
+    @keyframes cardReveal{from{opacity:0;transform:translateY(16px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}
+    .score-card::before{content:'';position:absolute;inset:0;opacity:0;transition:opacity .6s}
+    .score-card.has-result::before{opacity:1}
+    .score-card.underweight::before{background:radial-gradient(ellipse at 50% 0%,rgba(100,180,255,.07) 0%,transparent 70%)}
+    .score-card.normal::before{background:radial-gradient(ellipse at 50% 0%,rgba(0,255,136,.07) 0%,transparent 70%)}
+    .score-card.overweight::before{background:radial-gradient(ellipse at 50% 0%,rgba(255,215,0,.07) 0%,transparent 70%)}
+    .score-card.obese::before{background:radial-gradient(ellipse at 50% 0%,rgba(255,71,87,.07) 0%,transparent 70%)}
+
+    .score-empty{text-align:center;color:var(--text-muted)}
+    .score-empty svg{width:48px;height:48px;margin:0 auto 1rem;opacity:.25;display:block}
+    .score-empty p{font-size:.9rem;line-height:1.6}
+
+    .score-content{text-align:center;position:relative;z-index:1;width:100%}
+    .score-category-label{font-size:.65rem;letter-spacing:.22em;text-transform:uppercase;font-weight:700;padding:.25rem .85rem;border-radius:100px;margin-bottom:1.2rem;display:inline-block}
+    .score-number{font-family:var(--font-d);font-size:clamp(4rem,10vw,6rem);font-weight:900;line-height:1;margin-bottom:.3rem;animation:numCount .8s ease both}
+    @keyframes numCount{from{opacity:0;transform:scale(.8)}to{opacity:1;transform:scale(1)}}
+    .score-unit-label{font-size:.8rem;color:var(--text-muted);letter-spacing:.1em;text-transform:uppercase;margin-bottom:.8rem}
+    .score-category{font-family:var(--font-d);font-size:1.1rem;font-weight:900;letter-spacing:.06em;margin-bottom:.6rem}
+    .score-desc{font-size:.88rem;color:var(--text-muted);line-height:1.6;max-width:340px;margin:0 auto}
+
+    /* BMI GAUGE */
+    .gauge-card{background:rgba(255,255,255,.035);border:1px solid rgba(0,212,255,.13);border-radius:26px;padding:1.8rem}
+    .gauge-title{font-family:var(--font-d);font-size:.65rem;font-weight:700;letter-spacing:.18em;text-transform:uppercase;color:var(--text-muted);margin-bottom:1.2rem;text-align:center}
+    .gauge-track-wrap{position:relative;height:20px;background:rgba(255,255,255,.05);border-radius:100px;overflow:visible;margin-bottom:.8rem}
+    .gauge-track{position:absolute;inset:0;border-radius:100px;overflow:hidden;display:flex}
+    .gauge-seg{height:100%;transition:flex .4s}
+    .gauge-seg.uw{background:linear-gradient(90deg,rgba(100,180,255,.7),rgba(100,200,255,.9))}
+    .gauge-seg.nm{background:linear-gradient(90deg,rgba(0,220,100,.8),rgba(0,255,136,.9))}
+    .gauge-seg.ow{background:linear-gradient(90deg,rgba(255,200,0,.8),rgba(255,215,0,.9))}
+    .gauge-seg.ob{background:linear-gradient(90deg,rgba(255,100,80,.8),rgba(255,71,87,.9))}
+    .gauge-needle{position:absolute;top:50%;width:4px;height:30px;background:#fff;border-radius:2px;transform:translate(-50%,-50%);box-shadow:0 0 8px rgba(255,255,255,.6);transition:left .8s cubic-bezier(.34,1.56,.64,1);z-index:2}
+    .gauge-needle::after{content:'';position:absolute;bottom:-8px;left:50%;transform:translateX(-50%);width:10px;height:10px;background:#fff;border-radius:50%;box-shadow:0 0 6px rgba(255,255,255,.5)}
+    .gauge-labels{display:flex;justify-content:space-between;font-size:.7rem;color:var(--text-muted);font-family:var(--font-d);letter-spacing:.04em;padding:0 .2rem;margin-top:.5rem}
+    .gauge-range-labels{display:flex;gap:0;margin-top:.8rem}
+    .grl{flex:1;text-align:center;font-size:.62rem;letter-spacing:.06em;text-transform:uppercase;font-weight:700;padding:.25rem .3rem;border-radius:6px;cursor:default;transition:opacity .4s}
+    .grl.uw-lbl{color:rgba(100,180,255,.9);background:rgba(100,180,255,.08)}
+    .grl.nm-lbl{color:var(--green);background:rgba(0,255,136,.08)}
+    .grl.ow-lbl{color:var(--gold);background:rgba(255,215,0,.08)}
+    .grl.ob-lbl{color:var(--red);background:rgba(255,71,87,.08)}
+    .grl.active-lbl{opacity:1;transform:scale(1.05)}
+    .grl:not(.active-lbl){opacity:.45}
+
+    /* METRICS CARD */
+    .metrics-card{background:rgba(255,255,255,.035);border:1px solid rgba(0,212,255,.13);border-radius:26px;padding:1.8rem;display:none}
+    .metrics-card.show{display:block;animation:cardReveal .5s .2s ease both}
+    .metrics-title{font-family:var(--font-d);font-size:.65rem;font-weight:700;letter-spacing:.18em;text-transform:uppercase;color:var(--text-muted);margin-bottom:1.2rem}
+    .metrics-grid{display:grid;grid-template-columns:1fr 1fr;gap:.9rem}
+    .metric-item{background:rgba(255,255,255,.03);border:1px solid rgba(0,212,255,.1);border-radius:14px;padding:1rem;transition:border-color .3s,transform .3s}
+    .metric-item:hover{border-color:rgba(0,212,255,.28);transform:translateY(-3px)}
+    .metric-icon{font-size:1.4rem;margin-bottom:.5rem}
+    .metric-label{font-size:.72rem;color:var(--text-muted);letter-spacing:.06em;text-transform:uppercase;margin-bottom:.3rem}
+    .metric-value{font-family:var(--font-d);font-size:.95rem;font-weight:700;color:var(--text-primary)}
+    .metric-value span{font-size:.7rem;color:var(--text-muted);font-family:var(--font-b);font-weight:400}
+
+    /* TIPS CARD */
+    .tips-card{background:rgba(255,255,255,.035);border:1px solid rgba(0,212,255,.13);border-radius:26px;padding:1.8rem;display:none}
+    .tips-card.show{display:block;animation:cardReveal .5s .35s ease both}
+    .tips-title{font-family:var(--font-d);font-size:.65rem;font-weight:700;letter-spacing:.18em;text-transform:uppercase;color:var(--text-muted);margin-bottom:1.2rem}
+    .tip-item{display:flex;gap:.8rem;align-items:flex-start;padding:.8rem;border-radius:12px;border:1px solid rgba(0,212,255,.07);margin-bottom:.6rem;transition:border-color .25s,background .25s}
+    .tip-item:hover{border-color:rgba(0,212,255,.2);background:rgba(0,212,255,.03)}
+    .tip-item:last-child{margin-bottom:0}
+    .tip-icon{width:34px;height:34px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:1rem;flex-shrink:0;background:rgba(0,212,255,.08);border:1px solid rgba(0,212,255,.15)}
+    .tip-text h4{font-family:var(--font-d);font-size:.72rem;font-weight:700;letter-spacing:.05em;margin-bottom:.2rem}
+    .tip-text p{font-size:.82rem;color:var(--text-muted);line-height:1.5}
+
+    /* BMI TABLE CARD */
+    .table-card{background:rgba(255,255,255,.035);border:1px solid rgba(0,212,255,.13);border-radius:26px;padding:1.8rem;margin-top:1.6rem}
+    .table-card h3{font-family:var(--font-d);font-size:.65rem;font-weight:700;letter-spacing:.18em;text-transform:uppercase;color:var(--text-muted);margin-bottom:1.2rem}
+    .bmi-table{width:100%;border-collapse:separate;border-spacing:0}
+    .bmi-table th{font-family:var(--font-d);font-size:.6rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;padding:.65rem .9rem;text-align:left;color:var(--text-muted);border-bottom:1px solid rgba(0,212,255,.1)}
+    .bmi-table td{padding:.7rem .9rem;font-size:.86rem;border-bottom:1px solid rgba(0,212,255,.06)}
+    .bmi-table tr:last-child td{border-bottom:none}
+    .bmi-table tr.highlight-row td{background:rgba(0,212,255,.05)}
+    .bmi-table td:first-child{font-weight:700;color:var(--text-primary)}
+    .td-uw{color:rgba(100,180,255,.9)}
+    .td-nm{color:var(--green)}
+    .td-ow{color:var(--gold)}
+    .td-ob{color:var(--red)}
+    .you-badge{display:inline-flex;align-items:center;gap:.3rem;background:rgba(0,212,255,.12);border:1px solid rgba(0,212,255,.28);border-radius:100px;padding:.12rem .5rem;font-size:.58rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--cyan);margin-left:.4rem}
+
+    /* TOAST */
+    .toast{position:fixed;bottom:2rem;left:50%;transform:translateX(-50%) translateY(80px);background:rgba(10,15,44,.95);border:1px solid rgba(0,212,255,.25);border-radius:12px;padding:.8rem 1.6rem;font-family:var(--font-b);font-size:.9rem;font-weight:600;color:var(--text-primary);z-index:5000;transition:transform .35s,opacity .35s;opacity:0;pointer-events:none;white-space:nowrap;backdrop-filter:blur(16px)}
+    .toast.show{transform:translateX(-50%) translateY(0);opacity:1}
+    .toast.err{border-color:rgba(255,80,80,.35);color:#ff9090}
+    .toast.ok{border-color:rgba(0,255,136,.35);color:var(--green)}
+
+    /* REVEAL */
+    .rev{opacity:0;transform:translateY(28px);transition:opacity .7s,transform .7s}
+    .rev.vis{opacity:1;transform:translateY(0)}
+    .d1{transition-delay:.12s}.d2{transition-delay:.22s}.d3{transition-delay:.32s}
+  </style>
+</head>
+<body>
+<div id="cursor"></div>
+<div id="cursor-ring"></div>
+<canvas id="sf"></canvas>
+<div id="app">
+
+<!-- NAV -->
+<nav id="nav">
+  <a href="index.html" class="nl">
+    <div class="li">NX</div>
+    <div><span class="lt">NEXFIT</span><span class="ls">Elite Fitness</span></div>
+  </a>
+  <ul class="nlinks">
+    <li><a href="index.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>Home</a></li>
+    <li><a href="index.html#why-us"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 8v4m0 4h.01"/></svg>Why Us</a></li>
+    <li><a href="workout.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6.5 6.5h11m-11 11h11M3 10h18M3 14h18"/></svg>Workouts</a></li>
+    <li><a href="bmi.html" class="active"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>BMI</a></li>
+    <li><a href="subscription.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>Plans</a></li>
+  </ul>
+  <div class="ncta" id="nav-cta">
+    <a href="login.html" class="btn-out">Log In</a>
+    <a href="signup.html" class="btn-fill">Sign Up Free</a>
+  </div>
+  <button class="ham" id="ham"><span></span><span></span><span></span></button>
+</nav>
+<div class="mm" id="mm">
+  <a href="index.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>Home</a>
+  <a href="workout.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6.5 6.5h11m-11 11h11M3 10h18M3 14h18"/></svg>Workouts</a>
+  <a href="bmi.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>BMI Calculator</a>
+  <a href="subscription.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>Plans</a>
+  <div class="mc">
+    <a href="login.html" class="btn-out">Log In</a>
+    <a href="signup.html" class="btn-fill">Sign Up</a>
+  </div>
+</div>
+
+<!-- PAGE HERO -->
+<div class="page-hero">
+  <div class="orb" style="width:380px;height:380px;background:rgba(0,212,255,.07);top:-12%;left:-8%"></div>
+  <div class="orb" style="width:260px;height:260px;background:rgba(123,47,255,.08);top:5%;right:-5%;animation-delay:-5s"></div>
+  <div class="ph-badge"><span class="dot"></span>Health Analytics</div>
+  <h1 class="ph-title rev">Body Mass <span class="g">Index Calculator</span></h1>
+  <p class="ph-sub rev d1">Enter your details below for an instant, clinically-accurate BMI reading with personalised health insights.</p>
+</div>
+
+<!-- MAIN -->
+<div class="bmi-layout">
+
+  <!-- LEFT: CALCULATOR -->
+  <div class="calc-card rev">
+    <div class="calc-header">
+      <div class="calc-header-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+      </div>
+      <div>
+        <h2>BMI Calculator</h2>
+        <p>Fill in all fields and hit Calculate</p>
+      </div>
+    </div>
+    <div class="calc-body">
+
+      <!-- UNIT TOGGLE -->
+      <div class="field-label">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 8v4m0 4h.01"/></svg>
+        Measurement System
+      </div>
+      <div class="unit-toggle" style="margin-bottom:1.6rem">
+        <button class="unit-tab active" id="tab-metric" onclick="setUnit('metric')">📏 Metric (kg / cm)</button>
+        <button class="unit-tab" id="tab-imperial" onclick="setUnit('imperial')">🇺🇸 Imperial (lb / ft)</button>
+      </div>
+
+      <!-- GENDER -->
+      <div class="field-label">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
+        Biological Sex
+      </div>
+      <div class="gender-grid">
+        <button class="gender-btn male-btn active-male" id="btn-male" onclick="selectGender('male')">
+          <div class="gender-check"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg></div>
+          <div class="gender-emoji">♂️</div>
+          <div class="gender-label">Male</div>
+        </button>
+        <button class="gender-btn female-btn" id="btn-female" onclick="selectGender('female')">
+          <div class="gender-check"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg></div>
+          <div class="gender-emoji">♀️</div>
+          <div class="gender-label">Female</div>
+        </button>
+      </div>
+
+      <!-- AGE -->
+      <div class="field-group">
+        <div class="field-label">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+          Age
+        </div>
+        <div class="field-item">
+          <div class="field-input-wrap">
+            <input class="field-input" type="number" id="input-age" placeholder="Enter your age" min="5" max="120" oninput="onFieldInput(this)"/>
+            <span class="field-unit">yrs</span>
+          </div>
+          <div class="field-hint">Age range: 5 – 120 years</div>
+          <div class="age-source" id="age-source" style="display:none">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+            <span id="age-source-text">Auto-filled from your profile</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- HEIGHT & WEIGHT -->
+      <div class="field-group">
+        <div class="field-label">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/></svg>
+          Height &amp; Weight
+        </div>
+        <!-- METRIC -->
+        <div id="metric-fields" class="field-row">
+          <div class="field-item">
+            <div class="field-input-wrap">
+              <input class="field-input" type="number" id="input-height-cm" placeholder="Height" min="50" max="280" oninput="onFieldInput(this)"/>
+              <span class="field-unit">cm</span>
+            </div>
+            <div class="field-hint">e.g. 175</div>
+          </div>
+          <div class="field-item">
+            <div class="field-input-wrap">
+              <input class="field-input" type="number" id="input-weight-kg" placeholder="Weight" min="1" max="500" oninput="onFieldInput(this)"/>
+              <span class="field-unit">kg</span>
+            </div>
+            <div class="field-hint">e.g. 70</div>
+          </div>
+        </div>
+        <!-- IMPERIAL -->
+        <div id="imperial-fields" style="display:none">
+          <div class="field-row" style="margin-bottom:.7rem">
+            <div class="field-item">
+              <div class="field-input-wrap">
+                <input class="field-input" type="number" id="input-height-ft" placeholder="Feet" min="1" max="9" oninput="onFieldInput(this)"/>
+                <span class="field-unit">ft</span>
+              </div>
+            </div>
+            <div class="field-item">
+              <div class="field-input-wrap">
+                <input class="field-input" type="number" id="input-height-in" placeholder="Inches" min="0" max="11" oninput="onFieldInput(this)"/>
+                <span class="field-unit">in</span>
+              </div>
+            </div>
+          </div>
+          <div class="field-item">
+            <div class="field-input-wrap">
+              <input class="field-input" type="number" id="input-weight-lb" placeholder="Weight" min="1" max="1100" oninput="onFieldInput(this)"/>
+              <span class="field-unit">lb</span>
+            </div>
+            <div class="field-hint">e.g. 154</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- BUTTONS -->
+      <button class="calc-btn" onclick="calculate()">
+        <span>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+          Calculate BMI
+        </span>
+      </button>
+      <button class="reset-btn" onclick="resetForm()">↺ Reset All Fields</button>
+
+    </div>
+  </div>
+
+  <!-- RIGHT: RESULTS -->
+  <div class="result-panel">
+
+    <!-- SCORE CARD -->
+    <div class="score-card rev d1" id="score-card">
+      <div class="score-empty" id="score-empty">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+          <path d="M22 12h-4l-3 9L9 3l-3 9H2"/>
+        </svg>
+        <p>Fill in your details on the left and press <strong style="color:var(--cyan)">Calculate BMI</strong> to see your personalised result.</p>
+      </div>
+      <div class="score-content" id="score-content" style="display:none">
+        <div class="score-category-label" id="score-cat-label">Normal</div>
+        <div class="score-number" id="score-number">22.5</div>
+        <div class="score-unit-label">BMI Score</div>
+        <div class="score-category" id="score-category">Normal Weight</div>
+        <div class="score-desc" id="score-desc">Your BMI is within the healthy range. Keep up your current lifestyle!</div>
+      </div>
+    </div>
+
+    <!-- GAUGE -->
+    <div class="gauge-card rev d2" id="gauge-card">
+      <div class="gauge-title">BMI Range Visualiser</div>
+      <div class="gauge-track-wrap">
+        <div class="gauge-track">
+          <div class="gauge-seg uw" style="flex:2"></div>
+          <div class="gauge-seg nm" style="flex:2.5"></div>
+          <div class="gauge-seg ow" style="flex:2"></div>
+          <div class="gauge-seg ob" style="flex:3.5"></div>
+        </div>
+        <div class="gauge-needle" id="gauge-needle" style="left:0%;opacity:0"></div>
+      </div>
+      <div class="gauge-labels">
+        <span>10</span><span>18.5</span><span>25</span><span>30</span><span>40+</span>
+      </div>
+      <div class="gauge-range-labels">
+        <div class="grl uw-lbl" id="lbl-uw">Under<br>weight</div>
+        <div class="grl nm-lbl" id="lbl-nm">Normal</div>
+        <div class="grl ow-lbl" id="lbl-ow">Over<br>weight</div>
+        <div class="grl ob-lbl" id="lbl-ob">Obese</div>
+      </div>
+    </div>
+
+    <!-- METRICS CARD -->
+    <div class="metrics-card" id="metrics-card">
+      <div class="metrics-title">Your Health Metrics</div>
+      <div class="metrics-grid">
+        <div class="metric-item">
+          <div class="metric-icon">⚖️</div>
+          <div class="metric-label">Ideal Weight Range</div>
+          <div class="metric-value" id="metric-ideal">—</div>
+        </div>
+        <div class="metric-item">
+          <div class="metric-icon">📏</div>
+          <div class="metric-label">Weight to Change</div>
+          <div class="metric-value" id="metric-change">—</div>
+        </div>
+        <div class="metric-item">
+          <div class="metric-icon">🔥</div>
+          <div class="metric-label">Est. Daily Calories</div>
+          <div class="metric-value" id="metric-calories">—</div>
+        </div>
+        <div class="metric-item">
+          <div class="metric-icon">💪</div>
+          <div class="metric-label">Fitness Category</div>
+          <div class="metric-value" id="metric-fitness">—</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TIPS CARD -->
+    <div class="tips-card" id="tips-card">
+      <div class="tips-title">Personalised Recommendations</div>
+      <div id="tips-list"></div>
+    </div>
+
+  </div>
+</div>
+
+<!-- BMI REFERENCE TABLE -->
+<div style="max-width:1100px;margin:0 auto;padding:0 2rem 6rem">
+  <div class="table-card rev">
+    <h3>BMI Classification Reference Chart</h3>
+    <div style="overflow-x:auto">
+      <table class="bmi-table" id="bmi-ref-table">
+        <thead>
+          <tr>
+            <th>Category</th>
+            <th>BMI Range</th>
+            <th>Health Risk</th>
+            <th>Recommendation</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr id="row-uw">
+            <td class="td-uw">Underweight</td>
+            <td class="td-uw">Below 18.5</td>
+            <td>Moderate</td>
+            <td>Increase caloric intake, consult a dietitian</td>
+          </tr>
+          <tr id="row-nm">
+            <td class="td-nm">Normal Weight</td>
+            <td class="td-nm">18.5 – 24.9</td>
+            <td>Low</td>
+            <td>Maintain current diet and exercise habits</td>
+          </tr>
+          <tr id="row-ow">
+            <td class="td-ow">Overweight</td>
+            <td class="td-ow">25.0 – 29.9</td>
+            <td>Increased</td>
+            <td>Improve diet quality and increase activity</td>
+          </tr>
+          <tr id="row-ob1">
+            <td class="td-ob">Obese (Class I)</td>
+            <td class="td-ob">30.0 – 34.9</td>
+            <td>High</td>
+            <td>Medical evaluation recommended</td>
+          </tr>
+          <tr id="row-ob2">
+            <td class="td-ob">Obese (Class II)</td>
+            <td class="td-ob">35.0 – 39.9</td>
+            <td>Very High</td>
+            <td>Medical supervision strongly advised</td>
+          </tr>
+          <tr id="row-ob3">
+            <td class="td-ob">Obese (Class III)</td>
+            <td class="td-ob">40.0 and above</td>
+            <td>Extremely High</td>
+            <td>Immediate medical intervention required</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+</div><!-- #app -->
+<div class="toast" id="toast"></div>
+
+<script>
+/* ══ STARFIELD ══ */
+(function(){const c=document.getElementById('sf'),x=c.getContext('2d');let s=[],W,H;function r(){W=c.width=innerWidth;H=c.height=innerHeight}function mk(){s=[];for(let i=0;i<270;i++)s.push({x:Math.random()*W,y:Math.random()*H,r:Math.random()*1.4+.2,a:Math.random(),sp:Math.random()*.012+.003,ph:Math.random()*Math.PI*2,col:Math.random()>.85?(Math.random()>.5?'#00D4FF':'#a78bff'):'#fff'})}let t=0;function d(){x.clearRect(0,0,W,H);t+=.008;s.forEach(p=>{const a=p.a*(.5+.5*Math.sin(t*p.sp*60+p.ph));x.save();x.globalAlpha=a;x.beginPath();x.arc(p.x,p.y,p.r,0,Math.PI*2);x.fillStyle=p.col;x.shadowColor=p.col;x.shadowBlur=p.r>1?6:2;x.fill();x.restore()});requestAnimationFrame(d)}addEventListener('resize',()=>{r();mk()},{passive:true});r();mk();d()})();
+
+/* ══ CURSOR ══ */
+(function(){const d=document.getElementById('cursor'),rg=document.getElementById('cursor-ring');let mx=0,my=0,rx=0,ry=0;addEventListener('mousemove',e=>{mx=e.clientX;my=e.clientY;d.style.transform=`translate(${mx-6}px,${my-6}px)`});(function loop(){rx+=(mx-rx)*.12;ry+=(my-ry)*.12;rg.style.transform=`translate(${rx-18}px,${ry-18}px)`;requestAnimationFrame(loop)})();function ah(){document.querySelectorAll('a,button,.gender-btn,.metric-item,.tip-item,.trust-card').forEach(el=>{el.addEventListener('mouseenter',()=>document.body.classList.add('hov'));el.addEventListener('mouseleave',()=>document.body.classList.remove('hov'))})}ah();window.reHover=ah})();
+
+/* ══ NAV ══ */
+addEventListener('scroll',()=>document.getElementById('nav').classList.toggle('sc',scrollY>40),{passive:true});
+(function(){const b=document.getElementById('ham'),m=document.getElementById('mm');let o=false;b.addEventListener('click',()=>{o=!o;b.classList.toggle('open',o);if(o){m.style.display='flex';setTimeout(()=>m.classList.add('open'),10)}else{m.classList.remove('open');setTimeout(()=>m.style.display='none',400)}})})();
+
+/* ══ SCROLL REVEAL ══ */
+(()=>{const ob=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting)e.target.classList.add('vis')}),{threshold:.08});document.querySelectorAll('.rev').forEach(el=>ob.observe(el))})();
+
+/* ══ STATE ══ */
+let userData={name:'Athlete',dob:null,age:null,sessions:[],streak:0};
+let selectedGender='male';
+let unitMode='metric';
+let lastBMI=null;
+
+(function init(){
+  try{
+    const d=localStorage.getItem('nxfit_u');
+    if(d){
+      const p=JSON.parse(d);
+      userData={...userData,...p};
+      renderNav();
+      // Try to pull age from profile
+      if(p.dob){
+        const birth=new Date(p.dob);
+        const today=new Date();
+        let age=today.getFullYear()-birth.getFullYear();
+        const m=today.getMonth()-birth.getMonth();
+        if(m<0||(m===0&&today.getDate()<birth.getDate()))age--;
+        if(age>0&&age<120){
+          document.getElementById('input-age').value=age;
+          document.getElementById('input-age').classList.add('has-val');
+          document.getElementById('age-source').style.display='flex';
+          document.getElementById('age-source-text').textContent=`Auto-filled from your profile (born ${birth.getFullYear()})`;
+        }
+      } else if(p.age&&p.age>0){
+        document.getElementById('input-age').value=p.age;
+        document.getElementById('input-age').classList.add('has-val');
+        document.getElementById('age-source').style.display='flex';
+        document.getElementById('age-source-text').textContent=`Loaded from your account — ${p.name}`;
+      }
+    }
+  }catch(e){}
+})();
+
+function renderNav(){
+  const cta=document.getElementById('nav-cta');
+  if(userData.name&&userData.name!=='Athlete'){
+    cta.innerHTML=`<span style="font-size:.82rem;color:var(--cyan);font-family:var(--font-b);font-weight:600;letter-spacing:.04em">👋 ${userData.name}</span><a href="dashboard.html" class="btn-fill">Dashboard</a>`;
+  }
+}
+
+/* ══ TOAST ══ */
+let tt;
+function toast(msg,type=''){const el=document.getElementById('toast');el.textContent=msg;el.className='toast '+type+' show';clearTimeout(tt);tt=setTimeout(()=>el.classList.remove('show'),3200)}
+
+/* ══ UNIT TOGGLE ══ */
+function setUnit(mode){
+  unitMode=mode;
+  document.getElementById('tab-metric').classList.toggle('active',mode==='metric');
+  document.getElementById('tab-imperial').classList.toggle('active',mode==='imperial');
+  document.getElementById('metric-fields').style.display=mode==='metric'?'grid':'none';
+  document.getElementById('imperial-fields').style.display=mode==='imperial'?'block':'none';
+}
+
+/* ══ GENDER ══ */
+function selectGender(g){
+  selectedGender=g;
+  const bm=document.getElementById('btn-male');
+  const bf=document.getElementById('btn-female');
+  bm.className='gender-btn male-btn'+(g==='male'?' active-male':'');
+  bf.className='gender-btn female-btn'+(g==='female'?' active-female':'');
+}
+
+/* ══ FIELD HIGHLIGHT ══ */
+function onFieldInput(el){
+  el.classList.toggle('has-val',el.value.trim()!=='');
+}
+
+/* ══ CALCULATE ══ */
+function calculate(){
+  const age=parseFloat(document.getElementById('input-age').value);
+  let heightCm, weightKg;
+
+  if(unitMode==='metric'){
+    heightCm=parseFloat(document.getElementById('input-height-cm').value);
+    weightKg=parseFloat(document.getElementById('input-weight-kg').value);
+  } else {
+    const ft=parseFloat(document.getElementById('input-height-ft').value)||0;
+    const inc=parseFloat(document.getElementById('input-height-in').value)||0;
+    const lb=parseFloat(document.getElementById('input-weight-lb').value);
+    heightCm=(ft*12+inc)*2.54;
+    weightKg=lb*0.453592;
+  }
+
+  // Validation
+  if(!age||isNaN(age)||age<5||age>120){toast('Please enter a valid age (5–120)','err');return}
+  if(!heightCm||isNaN(heightCm)||heightCm<50||heightCm>280){toast('Please enter a valid height','err');return}
+  if(!weightKg||isNaN(weightKg)||weightKg<1||weightKg>500){toast('Please enter a valid weight','err');return}
+
+  const heightM=heightCm/100;
+  const bmi=weightKg/(heightM*heightM);
+  lastBMI=bmi;
+
+  // Category
+  let cat,catLabel,catColor,catBg,catDesc,catClass;
+  if(bmi<18.5){
+    cat='Underweight';catLabel='UNDERWEIGHT';catClass='underweight';
+    catColor='rgba(100,180,255,.9)';catBg='rgba(100,180,255,.15)';
+    catDesc=`At ${bmi.toFixed(1)}, your BMI is below the healthy threshold. Consider increasing your caloric intake with nutrient-dense foods and consult a dietitian.`;
+  } else if(bmi<25){
+    cat='Normal Weight';catLabel='HEALTHY';catClass='normal';
+    catColor='var(--green)';catBg='rgba(0,255,136,.15)';
+    catDesc=`Excellent! At ${bmi.toFixed(1)}, your BMI is in the optimal healthy range. Maintain your current balanced diet and active lifestyle.`;
+  } else if(bmi<30){
+    cat='Overweight';catLabel='OVERWEIGHT';catClass='overweight';
+    catColor='var(--gold)';catBg='rgba(255,215,0,.15)';
+    catDesc=`At ${bmi.toFixed(1)}, you're slightly above the healthy range. Gradual lifestyle improvements — better nutrition and regular exercise — can help you reach your goal.`;
+  } else if(bmi<35){
+    cat='Obese Class I';catLabel='OBESE I';catClass='obese';
+    catColor='var(--red)';catBg='rgba(255,71,87,.15)';
+    catDesc=`At ${bmi.toFixed(1)}, your BMI falls in the Class I obesity range. We strongly recommend speaking with a healthcare professional and beginning a structured fitness programme.`;
+  } else if(bmi<40){
+    cat='Obese Class II';catLabel='OBESE II';catClass='obese';
+    catColor='var(--red)';catBg='rgba(255,71,87,.15)';
+    catDesc=`At ${bmi.toFixed(1)}, your BMI is in the Class II obesity range. Medical guidance is strongly recommended. A personalised diet and exercise plan is critical.`;
+  } else {
+    cat='Obese Class III';catLabel='OBESE III';catClass='obese';
+    catColor='var(--red)';catBg='rgba(255,71,87,.15)';
+    catDesc=`At ${bmi.toFixed(1)}, this is a high-risk BMI level. Please consult a doctor immediately for a comprehensive treatment and lifestyle plan.`;
+  }
+
+  // Update score card
+  const sc=document.getElementById('score-card');
+  sc.className='score-card has-result '+catClass;
+  document.getElementById('score-empty').style.display='none';
+  const scContent=document.getElementById('score-content');
+  scContent.style.display='block';
+  scContent.style.animation='none';scContent.offsetHeight;scContent.style.animation='';
+
+  const catLabelEl=document.getElementById('score-cat-label');
+  catLabelEl.textContent=catLabel;
+  catLabelEl.style.background=catBg;catLabelEl.style.color=catColor;catLabelEl.style.border=`1px solid ${catColor}`;
+
+  document.getElementById('score-number').textContent=bmi.toFixed(1);
+  document.getElementById('score-number').style.color=catColor;
+  document.getElementById('score-category').textContent=cat;
+  document.getElementById('score-category').style.color=catColor;
+  document.getElementById('score-desc').textContent=catDesc;
+
+  // Gauge needle: map BMI 10–40+ to 0–100%
+  const minBMI=10, maxBMI=40;
+  const pct=Math.min(Math.max((bmi-minBMI)/(maxBMI-minBMI)*100,2),98);
+  const needle=document.getElementById('gauge-needle');
+  needle.style.opacity='1';
+  setTimeout(()=>needle.style.left=pct+'%',100);
+
+  // Range labels highlight
+  ['uw','nm','ow','ob'].forEach(k=>document.getElementById('lbl-'+k).classList.remove('active-lbl'));
+  const activeKey=catClass==='underweight'?'uw':catClass==='normal'?'nm':catClass==='overweight'?'ow':'ob';
+  document.getElementById('lbl-'+activeKey).classList.add('active-lbl');
+
+  // Highlight ref table row
+  ['row-uw','row-nm','row-ow','row-ob1','row-ob2','row-ob3'].forEach(r=>document.getElementById(r).classList.remove('highlight-row'));
+  // Add "YOU" badge
+  document.querySelectorAll('.you-badge').forEach(b=>b.remove());
+  let targetRow='row-nm';
+  if(bmi<18.5)targetRow='row-uw';
+  else if(bmi<25)targetRow='row-nm';
+  else if(bmi<30)targetRow='row-ow';
+  else if(bmi<35)targetRow='row-ob1';
+  else if(bmi<40)targetRow='row-ob2';
+  else targetRow='row-ob3';
+  const tr=document.getElementById(targetRow);
+  tr.classList.add('highlight-row');
+  const badge=document.createElement('span');
+  badge.className='you-badge';badge.innerHTML='<svg width="9" height="9" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg> You';
+  tr.querySelector('td').appendChild(badge);
+
+  // Metrics
+  const idealLow=18.5*heightM*heightM;
+  const idealHigh=24.9*heightM*heightM;
+  const idealLowR=unitMode==='metric'?`${idealLow.toFixed(1)} kg`:`${(idealLow/0.453592).toFixed(0)} lb`;
+  const idealHighR=unitMode==='metric'?`${idealHigh.toFixed(1)} kg`:`${(idealHigh/0.453592).toFixed(0)} lb`;
+  document.getElementById('metric-ideal').innerHTML=`${idealLowR} – ${idealHighR}`;
+
+  let diff=0,diffLabel='';
+  if(bmi<18.5){diff=idealLow-weightKg;diffLabel=unitMode==='metric'?`+${diff.toFixed(1)} kg to gain`:`+${(diff/0.453592).toFixed(0)} lb to gain`}
+  else if(bmi>25){diff=weightKg-idealHigh;diffLabel=unitMode==='metric'?`${diff.toFixed(1)} kg to lose`:`${(diff/0.453592).toFixed(0)} lb to lose`}
+  else{diffLabel='✓ Within range'}
+  document.getElementById('metric-change').textContent=diffLabel||'Within range';
+
+  // BMR / TDEE
+  let bmr;
+  if(selectedGender==='male'){bmr=10*weightKg+6.25*heightCm-5*age+5}
+  else{bmr=10*weightKg+6.25*heightCm-5*age-161}
+  const tdee=Math.round(bmr*1.55);
+  document.getElementById('metric-calories').innerHTML=`${tdee} kcal <span>/ day</span>`;
+
+  const fitnessMap={underweight:'Needs Nutrition Focus',normal:'Active & Healthy',overweight:'Improvement Zone',obese:'Medical Guidance'};
+  document.getElementById('metric-fitness').textContent=fitnessMap[catClass]||'—';
+
+  document.getElementById('metrics-card').classList.add('show');
+
+  // Tips
+  const tipsData={
+    underweight:[
+      {icon:'🥗',title:'Increase Caloric Intake',text:'Focus on nutrient-dense foods like nuts, avocado, whole grains, and lean protein to build healthy mass.'},
+      {icon:'🏋️',title:'Strength Training',text:'Resistance training builds muscle mass effectively. Start with bodyweight exercises and progress to weights.'},
+      {icon:'🩺',title:'Consult a Dietitian',text:'A registered dietitian can create a personalised plan to help you reach a healthy weight safely.'},
+    ],
+    normal:[
+      {icon:'✅',title:'Maintain Your Habits',text:'You\'re in the ideal zone! Continue your balanced diet and regular physical activity to stay here.'},
+      {icon:'💧',title:'Stay Hydrated',text:'Drink 2–3 litres of water daily. Hydration supports metabolism, joint health, and cognitive function.'},
+      {icon:'😴',title:'Prioritise Recovery',text:'Quality sleep of 7–9 hours per night is essential for muscle repair, hormone balance, and performance.'},
+    ],
+    overweight:[
+      {icon:'🏃',title:'Start Cardio Training',text:'30–45 minutes of moderate cardio 5 days a week burns calories effectively. Try our free Cardio Blast course!'},
+      {icon:'🥦',title:'Improve Nutrition',text:'Reduce processed foods and sugar. Increase vegetables, lean protein, and fibre to support fat loss.'},
+      {icon:'📊',title:'Track Your Progress',text:'Use NEXFIT\'s dashboard to log workouts and calories. Tracking doubles your odds of reaching your goal.'},
+    ],
+    obese:[
+      {icon:'🩺',title:'See a Healthcare Professional',text:'Please consult a doctor first. They can assess cardiovascular risk and recommend a safe starting point.'},
+      {icon:'🚶',title:'Begin with Walking',text:'Start with 20–30 minute walks daily. Low-impact activity reduces strain while burning calories consistently.'},
+      {icon:'🍽️',title:'Portion Control First',text:'Small, sustainable reductions in portion size lead to steady, lasting weight loss without extreme restriction.'},
+    ],
+  };
+
+  const tips=tipsData[catClass]||tipsData.normal;
+  const tipsContainer=document.getElementById('tips-list');
+  tipsContainer.innerHTML='';
+  tips.forEach(tip=>{
+    tipsContainer.innerHTML+=`<div class="tip-item"><div class="tip-icon">${tip.icon}</div><div class="tip-text"><h4>${tip.title}</h4><p>${tip.text}</p></div></div>`;
+  });
+  document.getElementById('tips-card').classList.add('show');
+
+  // Save BMI history to localStorage
+  try{
+    const stored=JSON.parse(localStorage.getItem('nxfit_u')||'{}');
+    stored.bmiHistory=stored.bmiHistory||[];
+    stored.bmiHistory.push({date:new Date().toISOString(),bmi:parseFloat(bmi.toFixed(1)),category:cat,weightKg:parseFloat(weightKg.toFixed(1)),heightCm:parseFloat(heightCm.toFixed(1)),gender:selectedGender,age});
+    if(stored.bmiHistory.length>50)stored.bmiHistory=stored.bmiHistory.slice(-50);
+    localStorage.setItem('nxfit_u',JSON.stringify(stored));
+  }catch(e){}
+
+  toast(`BMI calculated: ${bmi.toFixed(1)} — ${cat}`,'ok');
+  setTimeout(()=>document.getElementById('score-card').scrollIntoView({behavior:'smooth',block:'nearest'}),200);
+}
+
+/* ══ RESET ══ */
+function resetForm(){
+  ['input-age','input-height-cm','input-weight-kg','input-height-ft','input-height-in','input-weight-lb'].forEach(id=>{
+    const el=document.getElementById(id);
+    if(el){el.value='';el.classList.remove('has-val','err')}
+  });
+  selectGender('male');
+  setUnit('metric');
+  // Reset results
+  const sc=document.getElementById('score-card');
+  sc.className='score-card';
+  document.getElementById('score-empty').style.display='block';
+  document.getElementById('score-content').style.display='none';
+  document.getElementById('gauge-needle').style.opacity='0';
+  ['uw','nm','ow','ob'].forEach(k=>document.getElementById('lbl-'+k).classList.remove('active-lbl'));
+  document.getElementById('metrics-card').classList.remove('show');
+  document.getElementById('tips-card').classList.remove('show');
+  ['row-uw','row-nm','row-ow','row-ob1','row-ob2','row-ob3'].forEach(r=>document.getElementById(r).classList.remove('highlight-row'));
+  document.querySelectorAll('.you-badge').forEach(b=>b.remove());
+  lastBMI=null;
+  toast('Fields reset','');
+}
+
+reHover&&reHover();
+</script>
+</body>
+</html>

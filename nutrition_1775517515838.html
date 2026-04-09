@@ -1,0 +1,722 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>NEXFIT — Nutrition Plan</title>
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;700;900&family=Rajdhani:wght@300;400;500;600;700&display=swap" rel="stylesheet"/>
+  <style>
+    :root{
+      --navy:#0A0F2C;--cyan:#00D4FF;--violet:#7B2FFF;
+      --cyan-glow:rgba(0,212,255,.25);--violet-glow:rgba(123,47,255,.3);
+      --text-primary:#E8F4FF;--text-muted:rgba(232,244,255,.55);
+      --font-d:'Orbitron',monospace;--font-b:'Rajdhani',sans-serif;
+      --card-bg:rgba(255,255,255,.04);--card-border:rgba(0,212,255,.12);
+      --green:#00e676;--orange:#ff9a3c;--red:#ff4d6d;--yellow:#ffd166;
+    }
+    *,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+    html{scroll-behavior:smooth}
+    body{font-family:var(--font-b);background:var(--navy);color:var(--text-primary);overflow-x:hidden;cursor:none;min-height:100vh}
+    /* CURSOR */
+    #cursor{width:12px;height:12px;background:var(--cyan);border-radius:50%;position:fixed;top:0;left:0;pointer-events:none;z-index:9999;box-shadow:0 0 12px var(--cyan),0 0 24px var(--cyan);transition:transform .12s,background .2s}
+    #cursor-ring{width:36px;height:36px;border:1.5px solid rgba(0,212,255,.5);border-radius:50%;position:fixed;top:0;left:0;pointer-events:none;z-index:9998;transition:transform .18s ease}
+    body.hov #cursor{transform:scale(1.8);background:var(--violet);box-shadow:0 0 16px var(--violet)}
+    body.hov #cursor-ring{width:52px;height:52px;border-color:rgba(123,47,255,.7);margin:-8px 0 0 -8px}
+    /* STARFIELD */
+    #sf{position:fixed;inset:0;z-index:0;background:radial-gradient(ellipse at 20% 40%,rgba(123,47,255,.12) 0%,transparent 60%),radial-gradient(ellipse at 80% 20%,rgba(0,212,255,.08) 0%,transparent 55%),linear-gradient(180deg,#050818 0%,#0A0F2C 60%,#080d24 100%)}
+    #app{position:relative;z-index:1;padding-top:70px}
+    ::-webkit-scrollbar{width:5px}::-webkit-scrollbar-track{background:var(--navy)}::-webkit-scrollbar-thumb{background:linear-gradient(var(--cyan),var(--violet));border-radius:4px}
+
+    /* ── NAV ── */
+    nav{position:fixed;top:0;left:0;right:0;z-index:1000;padding:0 2rem;height:70px;display:flex;align-items:center;justify-content:space-between;background:rgba(10,15,44,.6);backdrop-filter:blur(20px);border-bottom:1px solid rgba(0,212,255,.12);box-shadow:0 4px 32px rgba(0,0,0,.4)}
+    .nl{display:flex;align-items:center;gap:.7rem;text-decoration:none}
+    .li{width:38px;height:38px;background:linear-gradient(135deg,var(--cyan),var(--violet));border-radius:10px;display:flex;align-items:center;justify-content:center;font-family:var(--font-d);font-weight:900;font-size:1rem;color:#fff;box-shadow:0 0 16px var(--cyan-glow);transition:transform .3s;position:relative;overflow:hidden}
+    .li::after{content:'';position:absolute;inset:0;background:linear-gradient(45deg,transparent 40%,rgba(255,255,255,.15) 50%,transparent 60%);transform:translateX(-100%);transition:transform .5s}
+    .nl:hover .li::after{transform:translateX(100%)}
+    .nl:hover .li{transform:rotate(-5deg) scale(1.1)}
+    .lt{font-family:var(--font-d);font-size:1.2rem;font-weight:700;letter-spacing:.12em;background:linear-gradient(90deg,var(--cyan),#a78bff);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+    .ls{font-size:.58rem;letter-spacing:.25em;color:var(--text-muted);display:block;text-transform:uppercase}
+    .nav-links{display:flex;align-items:center;gap:.5rem}
+    .nav-links a{font-family:var(--font-b);font-size:.78rem;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--text-muted);text-decoration:none;padding:.4rem .75rem;border-radius:8px;transition:color .25s,background .25s}
+    .nav-links a:hover,.nav-links a.active{color:var(--cyan);background:rgba(0,212,255,.06)}
+    .nav-links a.act-pg{color:var(--cyan)}
+    .nav-user{display:flex;align-items:center;gap:.8rem}
+    .nav-user .user-avatar{width:34px;height:34px;border-radius:10px;background:linear-gradient(135deg,rgba(0,212,255,.2),rgba(123,47,255,.2));border:1px solid rgba(0,212,255,.3);display:flex;align-items:center;justify-content:center;font-family:var(--font-d);font-size:.7rem;font-weight:700;color:var(--cyan)}
+    .nav-user span{font-size:.82rem;color:var(--text-muted)}
+    .ham{display:none;flex-direction:column;gap:5px;cursor:none;padding:6px;border:none;background:transparent}
+    .ham span{display:block;width:24px;height:2px;background:var(--cyan);border-radius:2px;transition:transform .3s,opacity .3s}
+    .ham.open span:nth-child(1){transform:translateY(7px) rotate(45deg)}
+    .ham.open span:nth-child(2){opacity:0}
+    .ham.open span:nth-child(3){transform:translateY(-7px) rotate(-45deg)}
+    .mm{display:none;position:fixed;top:70px;left:0;right:0;background:rgba(8,12,35,.97);backdrop-filter:blur(24px);border-bottom:1px solid rgba(0,212,255,.15);z-index:999;padding:1rem 0 1.5rem;flex-direction:column;transform:translateY(-110%);transition:transform .4s cubic-bezier(.4,0,.2,1)}
+    .mm.open{transform:translateY(0);display:flex}
+    .mm a{font-family:var(--font-b);font-size:.92rem;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--text-muted);text-decoration:none;padding:.7rem 2rem;border-left:2px solid transparent;transition:color .2s,border-color .2s,background .2s;display:flex;align-items:center;gap:.6rem}
+    .mm a:hover{color:var(--cyan);border-left-color:var(--cyan);background:rgba(0,212,255,.05)}
+
+    /* ── PAGE HERO ── */
+    .pg-hero{padding:3.5rem 2rem 2.5rem;text-align:center;position:relative;overflow:hidden}
+    .pg-hero::before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse at 50% 100%,rgba(0,212,255,.08) 0%,transparent 70%)}
+    .pg-tag{display:inline-block;font-family:var(--font-d);font-size:.6rem;letter-spacing:.28em;text-transform:uppercase;color:var(--cyan);background:rgba(0,212,255,.08);border:1px solid rgba(0,212,255,.2);border-radius:100px;padding:.3rem 1rem;margin-bottom:1rem}
+    .pg-title{font-family:var(--font-d);font-size:clamp(1.8rem,5vw,3.2rem);font-weight:900;line-height:1.1;margin-bottom:.8rem}
+    .pg-title .g{background:linear-gradient(90deg,var(--cyan),var(--violet));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+    .pg-sub{font-size:1rem;color:var(--text-muted);max-width:560px;margin:0 auto;line-height:1.7}
+
+    /* ── QUESTIONNAIRE SECTION ── */
+    .quiz-section{max-width:860px;margin:0 auto;padding:1rem 2rem 3rem}
+    .quiz-card{background:rgba(255,255,255,.04);border:1px solid rgba(0,212,255,.14);border-radius:24px;padding:2.5rem;backdrop-filter:blur(12px)}
+
+    /* Step indicator */
+    .step-indicator{display:flex;align-items:center;justify-content:center;gap:0;margin-bottom:2.5rem}
+    .si-item{display:flex;align-items:center;gap:0}
+    .si-dot{width:32px;height:32px;border-radius:50%;border:2px solid rgba(0,212,255,.25);background:transparent;display:flex;align-items:center;justify-content:center;font-family:var(--font-d);font-size:.62rem;font-weight:700;color:var(--text-muted);transition:all .35s;position:relative}
+    .si-dot.done{background:linear-gradient(135deg,var(--cyan),var(--violet));border-color:transparent;color:#fff;box-shadow:0 0 12px var(--cyan-glow)}
+    .si-dot.active{border-color:var(--cyan);color:var(--cyan);box-shadow:0 0 10px var(--cyan-glow)}
+    .si-line{width:50px;height:1px;background:rgba(0,212,255,.15);transition:background .4s}
+    .si-line.done{background:linear-gradient(90deg,var(--cyan),var(--violet))}
+
+    /* Question steps */
+    .q-step{display:none;animation:fadeUp .4s ease both}
+    .q-step.active{display:block}
+    .q-label{font-family:var(--font-d);font-size:1rem;font-weight:700;letter-spacing:.04em;margin-bottom:.4rem}
+    .q-hint{font-size:.85rem;color:var(--text-muted);margin-bottom:1.5rem;line-height:1.5}
+
+    /* Option cards */
+    .opt-grid{display:grid;gap:1rem}
+    .opt-grid.cols2{grid-template-columns:1fr 1fr}
+    .opt-grid.cols3{grid-template-columns:repeat(3,1fr)}
+    .opt-card{background:rgba(255,255,255,.03);border:1.5px solid rgba(0,212,255,.15);border-radius:16px;padding:1.2rem 1.1rem;display:flex;align-items:center;gap:.9rem;cursor:none;transition:border-color .25s,background .25s,transform .25s;position:relative;overflow:hidden}
+    .opt-card::before{content:'';position:absolute;inset:0;background:linear-gradient(135deg,rgba(0,212,255,.05),rgba(123,47,255,.05));opacity:0;transition:opacity .25s}
+    .opt-card:hover{border-color:rgba(0,212,255,.4);transform:translateY(-2px)}
+    .opt-card:hover::before{opacity:1}
+    .opt-card.selected{border-color:var(--cyan);background:rgba(0,212,255,.07);box-shadow:0 0 20px rgba(0,212,255,.1)}
+    .opt-card.selected::before{opacity:1}
+    .opt-icon{width:44px;height:44px;border-radius:12px;background:linear-gradient(135deg,rgba(0,212,255,.15),rgba(123,47,255,.15));border:1px solid rgba(0,212,255,.2);display:flex;align-items:center;justify-content:center;font-size:1.3rem;flex-shrink:0;transition:transform .25s}
+    .opt-card:hover .opt-icon,.opt-card.selected .opt-icon{transform:scale(1.1)}
+    .opt-text h4{font-family:var(--font-d);font-size:.75rem;font-weight:700;letter-spacing:.06em;color:var(--text-primary);margin-bottom:.15rem}
+    .opt-text p{font-size:.78rem;color:var(--text-muted);line-height:1.4}
+    .opt-check{margin-left:auto;width:20px;height:20px;border-radius:50%;border:1.5px solid rgba(0,212,255,.3);flex-shrink:0;display:flex;align-items:center;justify-content:center;transition:all .25s}
+    .opt-card.selected .opt-check{background:var(--cyan);border-color:var(--cyan)}
+    .opt-card.selected .opt-check::after{content:'✓';font-size:.6rem;color:#0A0F2C;font-weight:900}
+
+    /* Nav buttons */
+    .q-nav{display:flex;gap:1rem;margin-top:2rem;align-items:center;justify-content:space-between}
+    .btn-prev{font-family:var(--font-b);font-size:.85rem;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--text-muted);background:transparent;border:1px solid rgba(255,255,255,.1);padding:.65rem 1.4rem;border-radius:10px;cursor:none;transition:all .25s}
+    .btn-prev:hover{color:var(--text-primary);border-color:rgba(255,255,255,.25);background:rgba(255,255,255,.04)}
+    .btn-next{font-family:var(--font-b);font-size:.88rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#fff;background:linear-gradient(135deg,var(--cyan),var(--violet));border:none;padding:.7rem 2rem;border-radius:10px;cursor:none;transition:transform .2s,box-shadow .25s;box-shadow:0 0 20px rgba(0,212,255,.2);position:relative;overflow:hidden}
+    .btn-next::before{content:'';position:absolute;inset:0;background:linear-gradient(135deg,var(--violet),var(--cyan));opacity:0;transition:opacity .3s}
+    .btn-next:hover::before{opacity:1}
+    .btn-next:hover{transform:translateY(-2px);box-shadow:0 6px 28px rgba(0,212,255,.3)}
+    .btn-next span{position:relative;z-index:1}
+    .btn-generate{font-family:var(--font-b);font-size:.92rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#fff;background:linear-gradient(135deg,var(--green),var(--cyan));border:none;padding:.78rem 2.2rem;border-radius:10px;cursor:none;transition:transform .2s,box-shadow .25s;box-shadow:0 0 24px rgba(0,230,118,.2);position:relative;overflow:hidden}
+    .btn-generate::before{content:'';position:absolute;inset:0;background:linear-gradient(135deg,var(--cyan),var(--green));opacity:0;transition:opacity .3s}
+    .btn-generate:hover::before{opacity:1}
+    .btn-generate:hover{transform:translateY(-2px);box-shadow:0 6px 28px rgba(0,230,118,.3)}
+    .btn-generate span{position:relative;z-index:1;display:flex;align-items:center;gap:.5rem}
+    .q-err{font-size:.78rem;color:var(--red);margin-top:.5rem;display:none}
+    .q-err.show{display:block}
+
+    /* ── DIET PLAN OUTPUT ── */
+    #planOutput{display:none;padding:0 2rem 4rem;max-width:1200px;margin:0 auto}
+    #planOutput.visible{display:block;animation:fadeUp .6s ease both}
+
+    /* Plan header */
+    .plan-header{text-align:center;margin-bottom:2.5rem;padding:2rem;background:rgba(0,212,255,.04);border:1px solid rgba(0,212,255,.12);border-radius:20px}
+    .plan-header .plan-tag{font-size:.65rem;letter-spacing:.28em;text-transform:uppercase;color:var(--cyan);font-family:var(--font-d);margin-bottom:.6rem}
+    .plan-header h2{font-family:var(--font-d);font-size:clamp(1.3rem,3.5vw,2.2rem);font-weight:900;margin-bottom:.5rem}
+    .plan-header p{font-size:.9rem;color:var(--text-muted);line-height:1.6}
+    .plan-summary-chips{display:flex;flex-wrap:wrap;gap:.6rem;justify-content:center;margin-top:1rem}
+    .chip{display:inline-flex;align-items:center;gap:.4rem;background:rgba(0,212,255,.08);border:1px solid rgba(0,212,255,.2);border-radius:100px;padding:.3rem .85rem;font-size:.72rem;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--cyan)}
+    .chip.violet{background:rgba(123,47,255,.1);border-color:rgba(123,47,255,.3);color:#c084fc}
+    .chip.green{background:rgba(0,230,118,.08);border-color:rgba(0,230,118,.25);color:var(--green)}
+
+    /* Macro ring */
+    .macro-section{margin-bottom:2.5rem}
+    .macro-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:1.2rem}
+    .macro-card{background:var(--card-bg);border:1px solid var(--card-border);border-radius:18px;padding:1.4rem;text-align:center;transition:transform .3s,border-color .3s,box-shadow .3s}
+    .macro-card:hover{transform:translateY(-4px);box-shadow:0 12px 40px rgba(0,0,0,.3)}
+    .macro-ring-wrap{position:relative;width:72px;height:72px;margin:0 auto .8rem}
+    .macro-ring-wrap svg{transform:rotate(-90deg)}
+    .macro-ring-bg{fill:none;stroke:rgba(255,255,255,.07);stroke-width:6}
+    .macro-ring-fill{fill:none;stroke-width:6;stroke-linecap:round;transition:stroke-dashoffset 1.2s ease}
+    .macro-val{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);font-family:var(--font-d);font-size:.85rem;font-weight:900}
+    .macro-name{font-family:var(--font-d);font-size:.65rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--text-muted);margin-bottom:.2rem}
+    .macro-grams{font-size:.78rem;color:var(--text-muted)}
+
+    /* Section titles */
+    .sec-title{font-family:var(--font-d);font-size:.95rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--text-primary);margin-bottom:1.2rem;display:flex;align-items:center;gap:.6rem}
+    .sec-title::after{content:'';flex:1;height:1px;background:rgba(0,212,255,.12)}
+    .sec-title .title-icon{width:28px;height:28px;border-radius:8px;background:linear-gradient(135deg,rgba(0,212,255,.15),rgba(123,47,255,.15));display:flex;align-items:center;justify-content:center;font-size:.9rem}
+
+    /* Meal cards */
+    .meals-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:1.4rem;margin-bottom:2.5rem}
+    .meal-card{background:var(--card-bg);border:1px solid var(--card-border);border-radius:20px;overflow:hidden;transition:transform .3s,border-color .3s,box-shadow .3s}
+    .meal-card:hover{transform:translateY(-5px);border-color:rgba(0,212,255,.3);box-shadow:0 16px 48px rgba(0,0,0,.3),0 0 32px rgba(0,212,255,.06)}
+    .meal-header{padding:1rem 1.3rem .8rem;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid rgba(0,212,255,.08)}
+    .meal-header-left{display:flex;align-items:center;gap:.7rem}
+    .meal-emoji{font-size:1.4rem}
+    .meal-name{font-family:var(--font-d);font-size:.72rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--text-primary)}
+    .meal-time{font-size:.7rem;color:var(--text-muted)}
+    .meal-cal{font-family:var(--font-d);font-size:.85rem;font-weight:900;background:linear-gradient(135deg,var(--cyan),var(--violet));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+    .meal-cal span{font-size:.6rem;color:var(--text-muted);-webkit-text-fill-color:var(--text-muted);font-family:var(--font-b);letter-spacing:.08em}
+    .meal-body{padding:1rem 1.3rem 1.3rem}
+    .meal-items{list-style:none;display:flex;flex-direction:column;gap:.55rem}
+    .meal-items li{display:flex;align-items:flex-start;gap:.6rem;font-size:.88rem;color:var(--text-muted);line-height:1.4}
+    .meal-items li::before{content:'▸';color:var(--cyan);font-size:.7rem;margin-top:.15rem;flex-shrink:0}
+    .meal-items li strong{color:var(--text-primary);margin-right:.2rem}
+    .meal-macros{display:flex;gap:.6rem;margin-top:.9rem;flex-wrap:wrap}
+    .meal-macro-pill{font-size:.68rem;font-weight:600;letter-spacing:.05em;padding:.2rem .6rem;border-radius:6px;border:1px solid}
+    .mp-p{background:rgba(0,212,255,.08);border-color:rgba(0,212,255,.2);color:var(--cyan)}
+    .mp-c{background:rgba(123,47,255,.08);border-color:rgba(123,47,255,.25);color:#c084fc}
+    .mp-f{background:rgba(255,154,60,.08);border-color:rgba(255,154,60,.25);color:var(--orange)}
+
+    /* Snacks section */
+    .snacks-row{display:flex;gap:1rem;flex-wrap:wrap;margin-bottom:2.5rem}
+    .snack-chip{background:rgba(255,255,255,.04);border:1px solid rgba(0,212,255,.14);border-radius:12px;padding:.65rem 1rem;display:flex;align-items:center;gap:.6rem;font-size:.83rem;color:var(--text-muted);transition:border-color .25s,transform .25s,background .25s;cursor:none}
+    .snack-chip:hover{border-color:rgba(0,212,255,.35);background:rgba(0,212,255,.05);transform:translateY(-2px)}
+    .snack-chip .sc-emoji{font-size:1.1rem}
+    .snack-chip strong{color:var(--text-primary);margin-right:.2rem}
+
+    /* Water tracker */
+    .water-section{background:linear-gradient(135deg,rgba(0,212,255,.06),rgba(123,47,255,.05));border:1px solid rgba(0,212,255,.15);border-radius:20px;padding:1.8rem;margin-bottom:2.5rem}
+    .water-header{display:flex;align-items:center;gap:.8rem;margin-bottom:1.2rem}
+    .water-icon{font-size:1.6rem}
+    .water-title{font-family:var(--font-d);font-size:.85rem;font-weight:700;letter-spacing:.08em}
+    .water-target{margin-left:auto;font-family:var(--font-d);font-size:1.4rem;font-weight:900;background:linear-gradient(135deg,var(--cyan),#60a5fa);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+    .water-cups{display:flex;gap:.55rem;flex-wrap:wrap;margin-bottom:1rem}
+    .w-cup{width:38px;height:48px;border-radius:6px 6px 10px 10px;background:rgba(0,212,255,.08);border:1.5px solid rgba(0,212,255,.2);cursor:none;transition:background .25s,border-color .25s,transform .2s;position:relative;overflow:hidden;display:flex;align-items:flex-end}
+    .w-cup.filled{background:rgba(0,212,255,.25);border-color:var(--cyan)}
+    .w-cup:hover{transform:scale(1.08)}
+    .w-cup-fill{width:100%;background:linear-gradient(180deg,rgba(0,212,255,.6),rgba(0,212,255,.9));border-radius:0 0 8px 8px;transition:height .4s ease}
+    .water-tips{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:.8rem;margin-top:1rem}
+    .w-tip{display:flex;align-items:flex-start;gap:.6rem;font-size:.82rem;color:var(--text-muted);line-height:1.5}
+    .w-tip .wt-icon{font-size:1rem;flex-shrink:0;margin-top:.05rem}
+
+    /* Tips / guidelines card */
+    .tips-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:1.2rem;margin-bottom:2.5rem}
+    .tip-card{background:var(--card-bg);border:1px solid var(--card-border);border-radius:16px;padding:1.3rem;display:flex;gap:.9rem;transition:border-color .3s,transform .3s}
+    .tip-card:hover{border-color:rgba(0,212,255,.3);transform:translateX(4px)}
+    .tip-icon{width:40px;height:40px;border-radius:10px;background:linear-gradient(135deg,rgba(0,212,255,.15),rgba(123,47,255,.15));border:1px solid rgba(0,212,255,.2);display:flex;align-items:center;justify-content:center;font-size:1.1rem;flex-shrink:0}
+    .tip-text h4{font-family:var(--font-d);font-size:.72rem;font-weight:700;letter-spacing:.06em;color:var(--text-primary);margin-bottom:.25rem}
+    .tip-text p{font-size:.82rem;color:var(--text-muted);line-height:1.55}
+
+    /* Regenerate button */
+    .regen-row{text-align:center;padding:1rem 0 2rem}
+    .btn-regen{font-family:var(--font-b);font-size:.88rem;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--cyan);background:transparent;border:1px solid rgba(0,212,255,.35);padding:.65rem 1.8rem;border-radius:10px;cursor:none;transition:background .25s,box-shadow .25s,transform .2s}
+    .btn-regen:hover{background:rgba(0,212,255,.08);box-shadow:0 0 20px var(--cyan-glow);transform:translateY(-2px)}
+
+    /* ANIMATIONS */
+    @keyframes fadeUp{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:translateY(0)}}
+    .rev{opacity:0;transform:translateY(28px);transition:opacity .6s ease,transform .6s ease}
+    .rev.vis{opacity:1;transform:translateY(0)}
+    .d1{transition-delay:.1s}.d2{transition-delay:.2s}.d3{transition-delay:.3s}.d4{transition-delay:.4s}
+
+    /* RESPONSIVE */
+    @media(max-width:820px){.opt-grid.cols3{grid-template-columns:1fr 1fr}.nav-links{display:none}.ham{display:flex}}
+    @media(max-width:560px){.opt-grid.cols2,.opt-grid.cols3{grid-template-columns:1fr}.macro-grid{grid-template-columns:1fr 1fr}.meals-grid{grid-template-columns:1fr}.si-line{width:28px}.pg-title{font-size:1.6rem}}
+    @media(max-width:400px){nav{padding:0 1rem}}
+  </style>
+</head>
+<body>
+<div id="cursor"></div>
+<div id="cursor-ring"></div>
+<canvas id="sf"></canvas>
+
+<div id="app">
+<!-- NAV -->
+<nav>
+  <a href="index.html" class="nl">
+    <div class="li">NX</div>
+    <div><span class="lt">NEXFIT</span><span class="ls">Nutrition</span></div>
+  </a>
+  <div class="nav-links">
+    <a href="index.html">Home</a>
+    <a href="workout.html">Workouts</a>
+    <a href="nutrition.html" class="act-pg">Nutrition</a>
+    <a href="bmi.html">BMI</a>
+    <a href="dashboard.html">Dashboard</a>
+  </div>
+  <div class="nav-user">
+    <span id="navGreet">Welcome back</span>
+    <div class="user-avatar" id="navAvatar">JD</div>
+  </div>
+  <button class="ham" id="ham"><span></span><span></span><span></span></button>
+</nav>
+<div class="mm" id="mm">
+  <a href="index.html">🏠 Home</a>
+  <a href="workout.html">💪 Workouts</a>
+  <a href="nutrition.html">🥗 Nutrition</a>
+  <a href="bmi.html">📊 BMI Calculator</a>
+  <a href="dashboard.html">📈 Dashboard</a>
+  <a href="contact.html">✉️ Contact Us</a>
+</div>
+
+<!-- PAGE HERO -->
+<div class="pg-hero">
+  <div class="pg-tag">Personalised Nutrition</div>
+  <h1 class="pg-title">Your Smart <span class="g">Diet Plan</span></h1>
+  <p class="pg-sub">Answer a few quick questions and we'll generate a fully personalised diet chart — with meals, macros, snacks, and water guidelines tailored to your goals.</p>
+</div>
+
+<!-- QUESTIONNAIRE -->
+<div class="quiz-section" id="quizSection">
+  <div class="quiz-card">
+
+    <!-- Step indicator -->
+    <div class="step-indicator" id="stepInd">
+      <div class="si-item"><div class="si-dot active" id="sd0">1</div></div>
+      <div class="si-line" id="sl0"></div>
+      <div class="si-item"><div class="si-dot" id="sd1">2</div></div>
+      <div class="si-line" id="sl1"></div>
+      <div class="si-item"><div class="si-dot" id="sd2">3</div></div>
+    </div>
+
+    <!-- Step 1 — Diet type -->
+    <div class="q-step active" id="step0">
+      <div class="q-label">What is your dietary preference?</div>
+      <div class="q-hint">We'll tailor your entire meal plan around your food choices.</div>
+      <div class="opt-grid cols2">
+        <div class="opt-card" data-step="0" data-val="veg">
+          <div class="opt-icon">🥦</div>
+          <div class="opt-text"><h4>Vegetarian</h4><p>Plant-based meals, dairy &amp; eggs allowed based on your preference.</p></div>
+          <div class="opt-check"></div>
+        </div>
+        <div class="opt-card" data-step="0" data-val="nonveg">
+          <div class="opt-icon">🍗</div>
+          <div class="opt-text"><h4>Non-Vegetarian</h4><p>Full range including chicken, fish, eggs, and plant proteins.</p></div>
+          <div class="opt-check"></div>
+        </div>
+      </div>
+      <div class="q-err" id="err0">Please select a dietary preference.</div>
+      <div class="q-nav">
+        <div></div>
+        <button class="btn-next" onclick="nextStep(0)"><span>Next →</span></button>
+      </div>
+    </div>
+
+    <!-- Step 2 — Goal -->
+    <div class="q-step" id="step1">
+      <div class="q-label">What is your primary fitness goal?</div>
+      <div class="q-hint">Your goal determines your calorie targets and macro split.</div>
+      <div class="opt-grid cols3">
+        <div class="opt-card" data-step="1" data-val="loss">
+          <div class="opt-icon">🔥</div>
+          <div class="opt-text"><h4>Fat Loss</h4><p>Calorie deficit with high protein to preserve muscle.</p></div>
+          <div class="opt-check"></div>
+        </div>
+        <div class="opt-card" data-step="1" data-val="muscle">
+          <div class="opt-icon">💪</div>
+          <div class="opt-text"><h4>Muscle Gain</h4><p>Calorie surplus with high protein and carbs for growth.</p></div>
+          <div class="opt-check"></div>
+        </div>
+        <div class="opt-card" data-step="1" data-val="maintain">
+          <div class="opt-icon">⚖️</div>
+          <div class="opt-text"><h4>Maintenance</h4><p>Balanced macros to sustain current weight and performance.</p></div>
+          <div class="opt-check"></div>
+        </div>
+        <div class="opt-card" data-step="1" data-val="endurance">
+          <div class="opt-icon">🏃</div>
+          <div class="opt-text"><h4>Endurance</h4><p>Higher carbs to fuel long-distance running, cycling or sport.</p></div>
+          <div class="opt-check"></div>
+        </div>
+        <div class="opt-card" data-step="1" data-val="health">
+          <div class="opt-icon">❤️</div>
+          <div class="opt-text"><h4>General Health</h4><p>Whole food focus for energy, immunity, and wellbeing.</p></div>
+          <div class="opt-check"></div>
+        </div>
+        <div class="opt-card" data-step="1" data-val="lean">
+          <div class="opt-icon">✨</div>
+          <div class="opt-text"><h4>Lean &amp; Toned</h4><p>Gradual recomp — lose fat while building lean muscle.</p></div>
+          <div class="opt-check"></div>
+        </div>
+      </div>
+      <div class="q-err" id="err1">Please select a fitness goal.</div>
+      <div class="q-nav">
+        <button class="btn-prev" onclick="prevStep(1)">← Back</button>
+        <button class="btn-next" onclick="nextStep(1)"><span>Next →</span></button>
+      </div>
+    </div>
+
+    <!-- Step 3 — Dairy -->
+    <div class="q-step" id="step2">
+      <div class="q-label">Are you comfortable with dairy products?</div>
+      <div class="q-hint">This helps us decide whether to include milk, yogurt, cheese, and paneer in your plan.</div>
+      <div class="opt-grid cols3">
+        <div class="opt-card" data-step="2" data-val="yes">
+          <div class="opt-icon">🥛</div>
+          <div class="opt-text"><h4>Yes — I Love Dairy</h4><p>Include milk, yogurt, cheese, and paneer freely.</p></div>
+          <div class="opt-check"></div>
+        </div>
+        <div class="opt-card" data-step="2" data-val="limited">
+          <div class="opt-icon">🧀</div>
+          <div class="opt-text"><h4>Limited Dairy</h4><p>Only a little — mainly low-fat options like curd or skimmed milk.</p></div>
+          <div class="opt-check"></div>
+        </div>
+        <div class="opt-card" data-step="2" data-val="no">
+          <div class="opt-icon">🌱</div>
+          <div class="opt-text"><h4>No Dairy Please</h4><p>Completely dairy-free — use plant alternatives instead.</p></div>
+          <div class="opt-check"></div>
+        </div>
+      </div>
+      <div class="q-err" id="err2">Please select a dairy preference.</div>
+      <div class="q-nav">
+        <button class="btn-prev" onclick="prevStep(2)">← Back</button>
+        <button class="btn-generate" onclick="generatePlan()"><span>✦ Generate My Plan</span></button>
+      </div>
+    </div>
+
+  </div><!-- /.quiz-card -->
+</div><!-- /.quiz-section -->
+
+<!-- PLAN OUTPUT -->
+<div id="planOutput">
+  <div class="plan-header rev">
+    <div class="plan-tag" id="planTag">Your Personalised Diet Plan</div>
+    <h2 id="planTitle">Loading plan…</h2>
+    <p id="planDesc"></p>
+    <div class="plan-summary-chips" id="planChips"></div>
+  </div>
+
+  <!-- Macros -->
+  <div class="macro-section rev d1">
+    <div class="sec-title"><div class="title-icon">📊</div>Daily Macro Targets</div>
+    <div class="macro-grid" id="macroGrid"></div>
+  </div>
+
+  <!-- Meals -->
+  <div class="rev d2">
+    <div class="sec-title"><div class="title-icon">🍽️</div>Meal-by-Meal Plan</div>
+    <div class="meals-grid" id="mealsGrid"></div>
+  </div>
+
+  <!-- Snacks -->
+  <div class="rev d3">
+    <div class="sec-title"><div class="title-icon">🥜</div>Snacks Between Meals</div>
+    <div class="snacks-row" id="snacksRow"></div>
+  </div>
+
+  <!-- Water -->
+  <div class="water-section rev d4">
+    <div class="water-header">
+      <div class="water-icon">💧</div>
+      <div>
+        <div class="water-title">Daily Water Intake</div>
+        <div style="font-size:.8rem;color:var(--text-muted)">Click cups to track your intake</div>
+      </div>
+      <div class="water-target" id="waterTarget">2.5L</div>
+    </div>
+    <div class="water-cups" id="waterCups"></div>
+    <div class="water-tips" id="waterTips"></div>
+  </div>
+
+  <!-- Tips -->
+  <div class="rev">
+    <div class="sec-title"><div class="title-icon">💡</div>Nutrition Guidelines</div>
+    <div class="tips-grid" id="tipsGrid"></div>
+  </div>
+
+  <div class="regen-row">
+    <button class="btn-regen" onclick="resetPlan()">↺ Change My Preferences</button>
+  </div>
+</div>
+</div><!-- /#app -->
+
+<script>
+/* ── STARFIELD ── */
+(function(){const c=document.getElementById('sf'),x=c.getContext('2d');let s=[],W,H;function r(){W=c.width=innerWidth;H=c.height=innerHeight}function mk(n){s=[];for(let i=0;i<n;i++)s.push({x:Math.random()*W,y:Math.random()*H,r:Math.random()*1.4+.2,a:Math.random(),sp:Math.random()*.012+.003,ph:Math.random()*Math.PI*2,col:Math.random()>.85?(Math.random()>.5?'#00D4FF':'#a78bff'):'#fff'})}let t=0;function d(){x.clearRect(0,0,W,H);t+=.008;s.forEach(p=>{const a=p.a*(.5+.5*Math.sin(t*p.sp*60+p.ph));x.save();x.globalAlpha=a;x.beginPath();x.arc(p.x,p.y,p.r,0,Math.PI*2);x.fillStyle=p.col;x.shadowColor=p.col;x.shadowBlur=p.r>1?6:2;x.fill();x.restore()});requestAnimationFrame(d)}addEventListener('resize',()=>{r();mk(260)},{passive:true});r();mk(260);d()})();
+
+/* ── CURSOR ── */
+(function(){const d=document.getElementById('cursor'),rg=document.getElementById('cursor-ring');let mx=0,my=0,rx=0,ry=0;addEventListener('mousemove',e=>{mx=e.clientX;my=e.clientY;d.style.transform=`translate(${mx-6}px,${my-6}px)`});(function tr(){rx+=(mx-rx)*.12;ry+=(my-ry)*.12;rg.style.transform=`translate(${rx-18}px,${ry-18}px)`;requestAnimationFrame(tr)})();document.querySelectorAll('a,button,.opt-card,.w-cup,.snack-chip').forEach(el=>{el.addEventListener('mouseenter',()=>document.body.classList.add('hov'));el.addEventListener('mouseleave',()=>document.body.classList.remove('hov'))})})();
+
+/* ── HAM ── */
+(function(){const b=document.getElementById('ham'),m=document.getElementById('mm');let o=false;b.addEventListener('click',()=>{o=!o;b.classList.toggle('open',o);if(o){m.style.display='flex';setTimeout(()=>m.classList.add('open'),10)}else{m.classList.remove('open');setTimeout(()=>m.style.display='none',400)}});m.querySelectorAll('a').forEach(a=>a.addEventListener('click',()=>{o=false;b.classList.remove('open');m.classList.remove('open');setTimeout(()=>m.style.display='none',400)}))})();
+
+/* ── SIMULATED USER SESSION ── */
+(function(){
+  // Replace with real session/JWT check in backend
+  const user={name:'John Doe',initials:'JD'};
+  document.getElementById('navGreet').textContent=`Hey, ${user.name.split(' ')[0]}`;
+  document.getElementById('navAvatar').textContent=user.initials;
+})();
+
+/* ── QUIZ STATE ── */
+const answers={0:null,1:null,2:null};
+let currentStep=0;
+
+/* Option selection */
+document.querySelectorAll('.opt-card').forEach(card=>{
+  card.addEventListener('click',()=>{
+    const step=parseInt(card.dataset.step);
+    document.querySelectorAll(`.opt-card[data-step="${step}"]`).forEach(c=>c.classList.remove('selected'));
+    card.classList.add('selected');
+    answers[step]=card.dataset.val;
+    document.getElementById(`err${step}`).classList.remove('show');
+  });
+});
+
+function updateStepIndicator(step){
+  for(let i=0;i<3;i++){
+    const dot=document.getElementById(`sd${i}`);
+    if(i<step){dot.classList.add('done');dot.classList.remove('active')}
+    else if(i===step){dot.classList.add('active');dot.classList.remove('done')}
+    else{dot.classList.remove('done','active')}
+    if(i<2){const line=document.getElementById(`sl${i}`);line.classList.toggle('done',i<step)}
+  }
+}
+
+function nextStep(from){
+  if(!answers[from]){document.getElementById(`err${from}`).classList.add('show');return}
+  document.getElementById(`step${from}`).classList.remove('active');
+  document.getElementById(`step${from+1}`).classList.add('active');
+  currentStep=from+1;
+  updateStepIndicator(currentStep);
+}
+function prevStep(from){
+  document.getElementById(`step${from}`).classList.remove('active');
+  document.getElementById(`step${from-1}`).classList.add('active');
+  currentStep=from-1;
+  updateStepIndicator(currentStep);
+}
+
+/* ── PLAN DATA ── */
+const PLANS={
+  /* Each key: `${diet}_${goal}_${dairy}` — simplified to diet+goal for brevity, dairy modifies descriptions */
+  get(diet,goal,dairy){
+    const totalCals={loss:1800,muscle:2800,maintain:2200,endurance:2600,health:2000,lean:2000};
+    const cal=totalCals[goal]||2000;
+    const macros=this.getMacros(goal,cal);
+    const meals=this.getMeals(diet,goal,dairy,cal);
+    const snacks=this.getSnacks(diet,dairy,goal);
+    const water=this.getWater(goal);
+    const tips=this.getTips(diet,goal,dairy);
+    return{cal,macros,meals,snacks,water,tips};
+  },
+  getMacros(goal,cal){
+    const splits={loss:{p:.35,c:.40,f:.25},muscle:{p:.30,c:.45,f:.25},maintain:{p:.25,c:.50,f:.25},endurance:{p:.20,c:.60,f:.20},health:{p:.25,c:.50,f:.25},lean:{p:.35,c:.40,f:.25}};
+    const s=splits[goal]||splits.maintain;
+    return[
+      {name:'Calories',val:cal,unit:'kcal',color:'#00D4FF',pct:100},
+      {name:'Protein',val:Math.round(cal*s.p/4),unit:'g',color:'#00D4FF',pct:Math.round(s.p*100)},
+      {name:'Carbs',val:Math.round(cal*s.c/4),unit:'g',color:'#7B2FFF',pct:Math.round(s.c*100)},
+      {name:'Fats',val:Math.round(cal*s.f/9),unit:'g',color:'#ff9a3c',pct:Math.round(s.f*100)},
+    ];
+  },
+  getMeals(diet,goal,dairy,cal){
+    const mealSplit=[.25,.30,.20,.25]; // breakfast, lunch, snack, dinner cals
+    const isVeg=diet==='veg';
+    const hasDairy=dairy!=='no';
+    const limitedDairy=dairy==='limited';
+    const base={
+      veg:{
+        breakfast:hasDairy?['Oats porridge with banana & chia seeds','Low-fat '+(limitedDairy?'skimmed ':'')+'milk (200 ml)','Mixed nuts (10g)','Green tea or black coffee']:['Overnight oats with almond milk','Mixed fresh fruit bowl','Flaxseed powder (1 tbsp)','Green tea'],
+        lunch:['Brown rice (1 cup cooked)','Mixed vegetable curry (spinach, peas, carrots)','Dal / lentil soup (1 bowl)','Cucumber & tomato salad','Roti (1–2 whole wheat)'],
+        dinner:['Quinoa or millet (¾ cup)','Paneer stir-fry'+(hasDairy?'':' (tofu substitute)'),'Sautéed broccoli & bell peppers','Lemon water'],
+        snack:['Fruit salad with pomegranate & apple','Roasted makhana (fox nuts 30g)','Vegetable soup (1 bowl)'],
+      },
+      nonveg:{
+        breakfast:['Scrambled eggs (3 whole eggs)','Whole wheat toast (2 slices)','Avocado or nut butter (1 tbsp)','Black coffee or green tea'],
+        lunch:['Grilled chicken breast (150g)','Steamed basmati or brown rice (1 cup)','Mixed vegetable sabzi','Dal (½ bowl)','Salad with olive oil dressing'],
+        dinner:['Baked salmon or paneer (120g)','Sweet potato or quinoa (¾ cup)','Roasted asparagus & zucchini','Lemon & herb seasoning'],
+        snack:['Boiled eggs (2)','Tuna salad on cucumber slices','Greek yogurt with berries (150g)'],
+      }
+    };
+    const src=base[diet];
+    const calPerMeal=mealSplit.map(p=>Math.round(cal*p));
+    const macroLabels={
+      loss:{p:'High',c:'Mod',f:'Low'},muscle:{p:'High',c:'High',f:'Mod'},maintain:{p:'Mod',c:'Mod',f:'Mod'},
+      endurance:{p:'Mod',c:'High',f:'Low'},health:{p:'Mod',c:'Mod',f:'Mod'},lean:{p:'High',c:'Mod',f:'Low'}
+    };
+    const ml=macroLabels[goal]||macroLabels.maintain;
+    return[
+      {emoji:'🌅',name:'Breakfast',time:'7:00 – 8:30 AM',items:src.breakfast,cal:calPerMeal[0],p:ml.p,c:ml.c,f:ml.f},
+      {emoji:'☀️',name:'Lunch',time:'12:30 – 1:30 PM',items:src.lunch,cal:calPerMeal[1],p:ml.p,c:ml.c,f:ml.f},
+      {emoji:'🌙',name:'Dinner',time:'7:00 – 8:00 PM',items:src.dinner,cal:calPerMeal[3],p:ml.p,c:'Low',f:ml.f},
+      {emoji:'🥗',name:'Mid-Day Snack',time:'4:00 – 5:00 PM',items:src.snack,cal:calPerMeal[2],p:'Low',c:'Mod',f:'Low'},
+    ];
+  },
+  getSnacks(diet,dairy,goal){
+    const vegSnacks=[
+      {e:'🍎',name:'Apple + Almond Butter',cal:'~180 kcal'},
+      {e:'🌰',name:'Mixed Nuts (30g)',cal:'~180 kcal'},
+      {e:'🥜',name:'Roasted Chickpeas',cal:'~120 kcal'},
+      {e:'🫐',name:'Berry Smoothie',cal:'~150 kcal'},
+      {e:'🍌',name:'Banana + Peanut Butter',cal:'~220 kcal'},
+    ];
+    if(dairy!=='no') vegSnacks.push({e:'🧁',name:'Greek Yogurt (150g)',cal:'~100 kcal'});
+    const nonvegExtra=[{e:'🥚',name:'Hard-Boiled Eggs (2)',cal:'~140 kcal'},{e:'🐟',name:'Tuna Crackers',cal:'~130 kcal'}];
+    return diet==='veg'?vegSnacks:[...vegSnacks,...nonvegExtra];
+  },
+  getWater(goal){
+    const targets={loss:2.5,muscle:3.5,maintain:2.5,endurance:3.5,health:2.5,lean:3.0};
+    const litres=targets[goal]||2.5;
+    const cups=Math.round(litres/0.25);
+    return{litres,cups,tips:[
+      {icon:'🌅',text:'Start your day with 500ml warm water before any food or drink.'},
+      {icon:'🍽️',text:'Drink a glass of water 30 minutes before each meal to improve digestion.'},
+      {icon:'💪',text:'Hydrate 30 min before your workout and sip every 15–20 minutes during.'},
+      {icon:'🌙',text:'Avoid drinking large amounts right before bed — stop 1 hour before sleep.'},
+    ]};
+  },
+  getTips(diet,goal,dairy){
+    const base=[
+      {icon:'⏰',title:'Meal Timing Matters',text:'Space meals 3–4 hours apart to maintain stable blood sugar and avoid energy crashes.'},
+      {icon:'🍽️',title:'Plate Method',text:'Fill half your plate with vegetables, one quarter with protein, one quarter with complex carbs.'},
+      {icon:'🧂',title:'Limit Sodium',text:'Keep daily sodium below 2,300mg. Use herbs, lemon, and spices instead of table salt.'},
+      {icon:'🛏️',title:'Eat 2–3 Hours Before Bed',text:'Avoid heavy meals close to bedtime to allow proper digestion and quality sleep.'},
+    ];
+    if(goal==='muscle') base.push({icon:'🥩',title:'Post-Workout Protein',text:'Consume 25–40g of protein within 45 minutes of training to maximise muscle synthesis.'});
+    if(goal==='loss')   base.push({icon:'🔥',title:'Calorie Deficit Strategy',text:'Aim for a 300–500 kcal daily deficit. Never drop below 1,200 kcal for women or 1,500 for men.'});
+    if(goal==='endurance') base.push({icon:'🍝',title:'Carb Load on Training Days',text:'On heavy training days, increase carbohydrate intake by 30–50g to sustain energy output.'});
+    if(dairy==='no')    base.push({icon:'🌱',title:'Calcium from Plants',text:'Include fortified plant milks, tofu, kale, and almonds to meet calcium needs without dairy.'});
+    return base;
+  }
+};
+
+/* ── PLAN TITLES ── */
+const planTitles={
+  loss:{title:'Fat Loss Diet Plan',desc:'Designed to create a strategic calorie deficit while preserving lean muscle. High protein keeps you satiated.'},
+  muscle:{title:'Muscle Building Diet Plan',desc:'Calorie surplus with optimal protein and carb timing to fuel muscle growth and support intense training sessions.'},
+  maintain:{title:'Maintenance Diet Plan',desc:'Balanced nutrition to sustain your current weight, performance, and overall health with flexible macros.'},
+  endurance:{title:'Endurance Athlete Diet Plan',desc:'Carbohydrate-forward nutrition to fuel long sessions, support recovery, and maintain peak stamina.'},
+  health:{title:'General Wellness Diet Plan',desc:'Whole-food focused nutrition to boost immunity, energy, and long-term health without strict restrictions.'},
+  lean:{title:'Lean Recomposition Plan',desc:'Simultaneously reduce body fat and gain lean muscle through precise calorie and macro management.'},
+};
+
+/* ── GENERATE PLAN ── */
+function generatePlan(){
+  if(!answers[2]){document.getElementById('err2').classList.add('show');return}
+  const {cal,macros,meals,snacks,water,tips}=PLANS.get(answers[0],answers[1],answers[2]);
+  const pt=planTitles[answers[1]];
+  const isVeg=answers[0]==='veg';
+
+  /* Scroll & show */
+  document.getElementById('quizSection').style.display='none';
+  const out=document.getElementById('planOutput');
+  out.classList.add('visible');
+
+  /* Header */
+  document.getElementById('planTag').textContent=isVeg?'🥦 Vegetarian Plan':'🍗 Non-Vegetarian Plan';
+  document.getElementById('planTitle').textContent=pt.title;
+  document.getElementById('planDesc').textContent=pt.desc;
+  const chips=document.getElementById('planChips');
+  chips.innerHTML=`
+    <div class="chip">${isVeg?'🥦 Vegetarian':'🍗 Non-Vegetarian'}</div>
+    <div class="chip violet">🎯 ${answers[1].charAt(0).toUpperCase()+answers[1].slice(1)}</div>
+    <div class="chip green">🥛 Dairy: ${answers[2]==='yes'?'Included':answers[2]==='limited'?'Limited':'Excluded'}</div>
+    <div class="chip">🔥 ${cal.toLocaleString()} kcal / day</div>
+  `;
+
+  /* Macros */
+  const mg=document.getElementById('macroGrid');
+  const colors=['#00D4FF','#00D4FF','#7B2FFF','#ff9a3c'];
+  mg.innerHTML=macros.map((m,i)=>{
+    const r=32,circ=2*Math.PI*r,dash=circ*(m.pct/100),gap=circ-dash;
+    return`<div class="macro-card">
+      <div class="macro-ring-wrap">
+        <svg width="72" height="72" viewBox="0 0 72 72">
+          <circle class="macro-ring-bg" cx="36" cy="36" r="${r}"/>
+          <circle class="macro-ring-fill" cx="36" cy="36" r="${r}" stroke="${colors[i]}"
+            style="stroke-dasharray:${dash} ${gap};stroke-dashoffset:${circ}" id="ring${i}"/>
+        </svg>
+        <div class="macro-val" style="color:${colors[i]}">${m.pct}%</div>
+      </div>
+      <div class="macro-name">${m.name}</div>
+      <div class="macro-grams">${m.val} ${m.unit}</div>
+    </div>`;
+  }).join('');
+  // Animate rings after render
+  setTimeout(()=>macros.forEach((_,i)=>{
+    const el=document.getElementById(`ring${i}`);
+    if(el){const r=32,circ=2*Math.PI*r,dash=circ*(macros[i].pct/100);el.style.strokeDashoffset=circ-dash}
+  }),200);
+
+  /* Meals */
+  const mealColors={High:'var(--cyan)',Mod:'var(--violet)',Low:'rgba(255,255,255,.3)'};
+  document.getElementById('mealsGrid').innerHTML=meals.map(m=>`
+    <div class="meal-card">
+      <div class="meal-header">
+        <div class="meal-header-left">
+          <div class="meal-emoji">${m.emoji}</div>
+          <div><div class="meal-name">${m.name}</div><div class="meal-time">${m.time}</div></div>
+        </div>
+        <div><div class="meal-cal">${m.cal}<span> kcal</span></div></div>
+      </div>
+      <div class="meal-body">
+        <ul class="meal-items">${m.items.map(it=>`<li>${it}</li>`).join('')}</ul>
+        <div class="meal-macros">
+          <span class="meal-macro-pill mp-p">Protein: ${m.p}</span>
+          <span class="meal-macro-pill mp-c">Carbs: ${m.c}</span>
+          <span class="meal-macro-pill mp-f">Fats: ${m.f}</span>
+        </div>
+      </div>
+    </div>`).join('');
+
+  /* Snacks */
+  document.getElementById('snacksRow').innerHTML=snacks.map(s=>`
+    <div class="snack-chip">
+      <span class="sc-emoji">${s.e}</span>
+      <span><strong>${s.name}</strong>${s.cal}</span>
+    </div>`).join('');
+
+  /* Water */
+  document.getElementById('waterTarget').textContent=water.litres+'L';
+  const wc=document.getElementById('waterCups');
+  wc.innerHTML='';
+  let filled=0;
+  for(let i=0;i<water.cups;i++){
+    const cup=document.createElement('div');
+    cup.className='w-cup';
+    cup.innerHTML='<div class="w-cup-fill" style="height:0%"></div>';
+    cup.dataset.i=i;
+    cup.addEventListener('click',()=>{
+      const idx=parseInt(cup.dataset.i);
+      const cups=wc.querySelectorAll('.w-cup');
+      const wasFilled=cup.classList.contains('filled');
+      cups.forEach((c,j)=>{
+        if(j<=idx&&!wasFilled){c.classList.add('filled');c.querySelector('.w-cup-fill').style.height='100%'}
+        else if(j>=idx&&wasFilled){c.classList.remove('filled');c.querySelector('.w-cup-fill').style.height='0%'}
+      });
+    });
+    wc.appendChild(cup);
+  }
+  document.getElementById('waterTips').innerHTML=water.tips.map(t=>`<div class="w-tip"><span class="wt-icon">${t.icon}</span><span>${t.text}</span></div>`).join('');
+
+  /* Tips */
+  document.getElementById('tipsGrid').innerHTML=tips.map(t=>`
+    <div class="tip-card">
+      <div class="tip-icon">${t.icon}</div>
+      <div class="tip-text"><h4>${t.title}</h4><p>${t.text}</p></div>
+    </div>`).join('');
+
+  /* Scroll & reveal */
+  out.scrollIntoView({behavior:'smooth',block:'start'});
+  setTimeout(()=>{
+    document.querySelectorAll('#planOutput .rev').forEach(el=>{
+      el.classList.add('vis');
+    });
+    // Re-add cursor hover to new elements
+    document.querySelectorAll('.snack-chip,.tip-card,.meal-card,.macro-card,.w-cup').forEach(el=>{
+      el.addEventListener('mouseenter',()=>document.body.classList.add('hov'));
+      el.addEventListener('mouseleave',()=>document.body.classList.remove('hov'));
+    });
+  },300);
+}
+
+function resetPlan(){
+  document.getElementById('planOutput').classList.remove('visible');
+  document.getElementById('planOutput').style.display='none';
+  document.getElementById('quizSection').style.display='block';
+  // Reset selections
+  Object.keys(answers).forEach(k=>answers[k]=null);
+  document.querySelectorAll('.opt-card').forEach(c=>c.classList.remove('selected'));
+  document.querySelectorAll('.q-step').forEach(s=>s.classList.remove('active'));
+  document.getElementById('step0').classList.add('active');
+  currentStep=0;
+  updateStepIndicator(0);
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+/* Scroll reveal */
+(function(){const els=document.querySelectorAll('.rev');const ob=new IntersectionObserver(es=>{es.forEach(e=>{if(e.isIntersecting)e.target.classList.add('vis')})},{threshold:.1});els.forEach(el=>ob.observe(el))})();
+</script>
+</body>
+</html>
